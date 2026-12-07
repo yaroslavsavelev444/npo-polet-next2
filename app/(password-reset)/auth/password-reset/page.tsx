@@ -6,11 +6,8 @@ interface ResetPasswordPageProps {
 }
 
 /**
- * Server Component: извлекает токен из query-параметра.
- * Payload отправляет ссылку вида: /auth/reset-password?token=xxx
- *
- * Токен читается на сервере и передаётся в форму скрытым полем —
- * не нужно делать useSearchParams() на клиенте.
+ * Принимает ссылку из письма и передаёт токен в форму.
+ * Страница рендерится в отдельном документе без Метрики.
  */
 export default async function ResetPasswordPage({
 	searchParams,

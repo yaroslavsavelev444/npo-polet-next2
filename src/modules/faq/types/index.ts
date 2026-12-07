@@ -17,6 +17,7 @@ export type FaqAnswer = NonNullable<
 
 export interface FaqQuestionView {
 	id: string;
+	feedback?: { topicId: number; questionId: string; revision: string };
 	/** Якорь для прямой ссылки: /faq#kak-dostavlyaete */
 	slug: string;
 	question: string;

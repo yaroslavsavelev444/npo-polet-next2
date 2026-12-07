@@ -6,6 +6,8 @@ import { createContactRequest } from "@/payload/services/contact-requests.servic
 import { getPayloadInstance } from "@/payload/services/getPayload";
 import { notifyNewContactRequest } from "@/services/notifications/notifyNewContactRequest";
 import { captureError } from "@/services/observability/capture";
+import { validatePrintAttachment } from "../lib/print-attachment";
+import { matchesPrintAttachmentFormat } from "../lib/print-attachment.server";
 import {
 	contactRequestSchema,
 	PERSONAL_DATA_CONSENT_SLUG,
@@ -17,7 +19,8 @@ export type ContactRequestActionResult =
 			success: false;
 			error: string;
 			code: "validation" | "rate_limited" | "server_error";
-	  };
+	  }
+	| { success: false; error: string; code: "attachment" };
 
 /**
  * Приём сообщения с сайта: форма на странице контактов и заявка на 3D-печать
@@ -38,6 +41,7 @@ export type ContactRequestActionResult =
  */
 export async function submitContactRequestAction(
 	input: unknown,
+	files?: FormData,
 ): Promise<ContactRequestActionResult> {
 	const parsed = contactRequestSchema.safeParse(input);
 	if (!parsed.success) {
@@ -46,6 +50,27 @@ export async function submitContactRequestAction(
 			error: "Проверьте заполнение полей",
 			code: "validation",
 		};
+	}
+
+	let file: File | undefined;
+	if (files !== undefined) {
+		const attachments =
+			files instanceof FormData ? files.getAll("attachment") : [];
+		const [candidate] = attachments;
+		if (
+			parsed.data.topic !== "print3d" ||
+			attachments.length !== 1 ||
+			!(candidate instanceof File)
+		) {
+			return {
+				success: false,
+				code: "attachment",
+				error: "Можно прикрепить один файл к заявке на 3D-печать.",
+			};
+		}
+		const error = validatePrintAttachment(candidate);
+		if (error) return { success: false, code: "attachment", error };
+		file = candidate;
 	}
 
 	const { ip, userAgent } = await getRequestMeta();
@@ -60,25 +85,43 @@ export async function submitContactRequestAction(
 		};
 	}
 
-	const { topic, name, email, message } = parsed.data;
+	const { topic, name, email, message, printQuantity, printDeadline } =
+		parsed.data;
 	// Пустая строка из необязательного поля в базу не пишется: «телефон не
 	// указан» — это отсутствие значения, а не пустой номер.
 	const phone = parsed.data.phone || undefined;
 	const consentAcceptedAt = new Date();
 
-	let requestId: number | string;
+	let created: Awaited<ReturnType<typeof createContactRequest>>;
 	try {
-		const created = await createContactRequest({
+		const attachment = file
+			? { name: file.name, data: Buffer.from(await file.arrayBuffer()) }
+			: undefined;
+		if (
+			attachment &&
+			!matchesPrintAttachmentFormat(attachment.name, attachment.data)
+		) {
+			return {
+				success: false,
+				code: "attachment",
+				error:
+					"Содержимое файла не соответствует формату. Проверьте файл или выберите другой.",
+			};
+		}
+
+		created = await createContactRequest({
 			topic,
 			name,
 			email,
 			phone,
 			message,
+			printQuantity: printQuantity ? Number(printQuantity) : undefined,
+			printDeadline: printDeadline || undefined,
+			printAttachment: attachment,
 			consentAcceptedAt,
 			consentDocument: PERSONAL_DATA_CONSENT_SLUG,
 			userAgent,
 		});
-		requestId = created.id;
 	} catch (error) {
 		const errorId = captureError(error, {
 			source: "action",
@@ -99,12 +142,20 @@ export async function submitContactRequestAction(
 	const payload = await getPayloadInstance();
 	await notifyNewContactRequest(
 		{
-			id: requestId,
+			id: created.id,
 			topic,
 			name,
 			email,
 			phone,
 			message,
+			print:
+				topic === "print3d"
+					? {
+							quantity: created.printQuantity ?? undefined,
+							deadline: created.printDeadline ?? undefined,
+							hasAttachment: Boolean(created.printAttachmentName),
+						}
+					: undefined,
 			consentAcceptedAt,
 			consentDocument: PERSONAL_DATA_CONSENT_SLUG,
 		},

@@ -1,6 +1,7 @@
 // src/payload/collections/Faq.ts
 import type { CollectionConfig } from "payload";
 import { slugify } from "transliteration";
+import { setFaqFeedbackRevisions } from "../../modules/faq/lib/feedback-revision.ts";
 import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 import { legacyIdField } from "../fields/legacyId.ts";
 import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
@@ -39,6 +40,7 @@ export const Faq: CollectionConfig = {
 	},
 
 	hooks: {
+		beforeChange: [setFaqFeedbackRevisions],
 		// getCachedFaqTopics кэширует список с revalidate:false — без этого
 		// хука изменения FAQ не появлялись бы на сайте до редеплоя.
 		afterChange: [createRevalidateCacheHook("faq")],
@@ -133,6 +135,21 @@ export const Faq: CollectionConfig = {
 					type: "richText",
 					required: true,
 					label: "Ответ",
+				},
+				{
+					name: "feedbackRevision",
+					type: "text",
+					access: { read: () => false },
+					admin: { hidden: true },
+				},
+				{
+					name: "answerFeedback",
+					type: "ui",
+					admin: {
+						components: {
+							Field: "@/modules/faq/admin/FaqFeedbackField#FaqFeedbackField",
+						},
+					},
 				},
 				{
 					name: "slug",

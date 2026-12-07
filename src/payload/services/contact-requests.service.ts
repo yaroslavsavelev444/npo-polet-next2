@@ -1,6 +1,8 @@
-// services/contact-requests.service.ts
+import { sql } from "@payloadcms/db-postgres";
+import type { PayloadRequest } from "payload";
 import type { ContactRequest } from "../../../payload-types";
 import { getPayloadInstance } from "./getPayload";
+import { getTransactionDatabase } from "./transaction.db";
 
 export interface CreateContactRequestInput {
 	topic: ContactRequest["topic"];
@@ -13,6 +15,9 @@ export interface CreateContactRequestInput {
 	/** Заявка на товар: сам товар и количество. */
 	product?: number;
 	quantity?: number;
+	printQuantity?: number;
+	printDeadline?: string;
+	printAttachment?: { name: string; data: Buffer };
 	/** Аккаунт отправителя, если он авторизован. */
 	user?: number;
 	/** Момент подтверждения согласия. Ставит сервер, не клиент. */
@@ -36,25 +41,55 @@ export async function createContactRequest(
 	input: CreateContactRequestInput,
 ): Promise<ContactRequest> {
 	const payload = await getPayloadInstance();
+	const attachment =
+		input.topic === "print3d" ? input.printAttachment : undefined;
 
-	const doc = await payload.create({
-		collection: "contact-requests",
-		overrideAccess: true,
-		data: {
-			topic: input.topic,
-			name: input.name,
-			email: input.email,
-			phone: input.phone,
-			message: input.message,
-			product: input.product,
-			quantity: input.quantity,
-			user: input.user,
-			consentAcceptedAt: input.consentAcceptedAt.toISOString(),
-			consentDocument: input.consentDocument,
-			userAgent: input.userAgent,
-			status: "new",
-		},
-	});
+	const create = (req?: Partial<PayloadRequest>) =>
+		payload.create({
+			collection: "contact-requests",
+			overrideAccess: true,
+			req,
+			data: {
+				topic: input.topic,
+				name: input.name,
+				email: input.email,
+				phone: input.phone,
+				message: input.message,
+				product: input.product,
+				quantity: input.quantity,
+				printQuantity: input.printQuantity,
+				printDeadline: input.printDeadline,
+				printAttachmentName: attachment?.name,
+				user: input.user,
+				consentAcceptedAt: input.consentAcceptedAt.toISOString(),
+				consentDocument: input.consentDocument,
+				userAgent: input.userAgent,
+				status: "new",
+			},
+		});
 
-	return doc as unknown as ContactRequest;
+	if (!attachment) return create();
+
+	const transactionID = await payload.db.beginTransaction();
+	if (!transactionID)
+		throw new Error("Print attachments require a transaction");
+
+	try {
+		const request = await create({ transactionID });
+		const db = getTransactionDatabase(payload, transactionID);
+		try {
+			await db.execute(sql`
+				INSERT INTO contact_request_print_attachments (request_id, content)
+				VALUES (${request.id}, ${attachment.data})
+			`);
+		} catch {
+			// Ошибка драйвера может содержать параметры SQL вместе с исходником.
+			throw new Error("Failed to store print request attachment");
+		}
+		await payload.db.commitTransaction(transactionID);
+		return request;
+	} catch (error) {
+		await payload.db.rollbackTransaction(transactionID);
+		throw error;
+	}
 }

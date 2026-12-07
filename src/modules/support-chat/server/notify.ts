@@ -5,6 +5,7 @@ import { emailService } from "../../../services/email/EmailService.ts";
 import { emailLogger } from "../../../services/email/logger.ts";
 import { getAdminEmailAddresses } from "../../../services/email/recipients/getAdminEmails.ts";
 import { supportStaffAlertEmailTemplate } from "../../../services/email/templates/support/support-staff-alert.template.ts";
+import { adminUrl } from "../../../services/notifications/admin-url.ts";
 import { notify } from "../../../services/notifications/notificationCenter.ts";
 import { SUPPORT_TOPICS } from "../lib/constants.ts";
 import type { ConversationRecord } from "./conversations.db.ts";
@@ -34,9 +35,10 @@ const TOPIC_LABEL: Record<string, string> = Object.fromEntries(
  * выделен (ADMIN_HOSTNAME): на хосте витрины /admin отдаёт 404 (proxy.ts).
  */
 export function consoleUrl(conversationId: number): string {
-	const adminHost = process.env.ADMIN_HOSTNAME;
-	const base = adminHost ? `https://${adminHost}` : getEmailConfig().appUrl;
-	return `${base.replace(/\/$/, "")}/admin/support?c=${conversationId}`;
+	return adminUrl(
+		`/admin/support?c=${conversationId}`,
+		getEmailConfig().appUrl,
+	);
 }
 
 export async function alertStaff(

@@ -1,0 +1,56 @@
+.report {
+	margin-bottom: 1.5rem;
+	padding: 0.75rem 1rem;
+	border: 1px solid var(--theme-elevation-150);
+	border-radius: 4px;
+}
+
+.report > summary {
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.tableWrap {
+	overflow-x: auto;
+	margin-block: 0.75rem 1rem;
+}
+
+.table {
+	width: 100%;
+	border-collapse: collapse;
+	text-align: left;
+	font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+	padding: 0.375rem 0.75rem 0.375rem 0;
+	border-bottom: 1px solid var(--theme-elevation-150);
+}
+
+.label {
+	font-weight: 600;
+}
+
+.comments {
+	padding: 0;
+	list-style: none;
+}
+
+.comments li + li {
+	border-top: 1px solid var(--theme-elevation-150);
+	padding-top: 0.5rem;
+}
+
+.comments p {
+	margin-top: 0.125rem;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.pages {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+}

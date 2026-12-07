@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2, Paperclip } from "lucide-react";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -9,11 +9,16 @@ import { cn } from "@/utils/cn";
 import { submitContactRequestAction } from "../actions/submit-contact-request";
 import { form, printForm } from "../content/contacts-content";
 import {
+	PRINT_ATTACHMENT_ACCEPT,
+	validatePrintAttachment,
+} from "../lib/print-attachment";
+import {
 	CONTACT_REQUEST_LIMITS,
 	type ContactRequestFormData,
 	type ContactTopic,
 	contactRequestSchema,
 	PERSONAL_DATA_CONSENT_HREF,
+	PRINT_REQUEST_LIMITS,
 } from "../schemas/contact-request.schema";
 
 /**
@@ -65,6 +70,10 @@ export function ContactForm({
 	const copy = topic === "print3d" ? printForm : form;
 	const [serverError, setServerError] = useState<string | null>(null);
 	const [sent, setSent] = useState(false);
+	const [attachment, setAttachment] = useState<File | null>(null);
+	const [attachmentError, setAttachmentError] = useState<string>();
+	const attachmentInputRef = useRef<HTMLInputElement>(null);
+	const attachmentButtonRef = useRef<HTMLButtonElement>(null);
 	const consentRef = useRef<HTMLInputElement | null>(null);
 	/**
 	 * Синхронный замок отправки.
@@ -83,6 +92,9 @@ export function ContactForm({
 	const emailId = useId();
 	const phoneId = useId();
 	const messageId = useId();
+	const printQuantityId = useId();
+	const printDeadlineId = useId();
+	const attachmentId = useId();
 	const consentId = useId();
 
 	const {
@@ -102,6 +114,7 @@ export function ContactForm({
 			email: "",
 			phone: "",
 			message: "",
+			...(topic === "print3d" ? { printQuantity: "", printDeadline: "" } : {}),
 			// false, а не undefined: неотмеченный чекбокс должен быть валидным
 			// значением, которое схема отвергнет, а не «поля нет».
 			consent: false as unknown as true,
@@ -118,20 +131,31 @@ export function ContactForm({
 
 	const onSubmit = async (data: ContactRequestFormData) => {
 		if (inFlightRef.current) return;
+		if (attachmentError) {
+			attachmentButtonRef.current?.focus();
+			return;
+		}
 		inFlightRef.current = true;
 		setServerError(null);
 
 		try {
-			const result = await submitContactRequestAction(data);
+			const files = attachment ? new FormData() : undefined;
+			if (attachment) files?.append("attachment", attachment);
+			const result = await submitContactRequestAction(data, files);
 
 			if (result.success) {
 				// reset() без аргументов вернул бы и topic к значению по
 				// умолчанию — это тот же набор defaultValues, так что безопасно.
 				reset();
+				setAttachment(null);
 				setSent(true);
 				return;
 			}
 
+			if (result.code === "attachment") {
+				setAttachmentError(result.error);
+				return;
+			}
 			setServerError(result.error);
 		} catch {
 			// Сеть отвалилась или server action не доехал. Сообщение общее:
@@ -240,6 +264,121 @@ export function ContactForm({
 					{...register("message")}
 				/>
 			</Field>
+
+			{topic === "print3d" ? (
+				<>
+					<div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+						<Field
+							id={printQuantityId}
+							label={printForm.fields.quantity.label}
+							error={errors.printQuantity?.message}
+						>
+							<input
+								id={printQuantityId}
+								type="text"
+								inputMode="numeric"
+								placeholder={printForm.fields.quantity.placeholder}
+								aria-invalid={Boolean(errors.printQuantity)}
+								aria-describedby={`${printQuantityId}-hint`}
+								className="contact-field__control text-[1.0625rem]"
+								{...register("printQuantity")}
+							/>
+						</Field>
+						<Field
+							id={printDeadlineId}
+							label={printForm.fields.deadline.label}
+							error={errors.printDeadline?.message}
+						>
+							<input
+								id={printDeadlineId}
+								type="text"
+								maxLength={PRINT_REQUEST_LIMITS.deadline.max}
+								placeholder={printForm.fields.deadline.placeholder}
+								aria-invalid={Boolean(errors.printDeadline)}
+								aria-describedby={`${printDeadlineId}-hint`}
+								className="contact-field__control text-[1.0625rem]"
+								{...register("printDeadline")}
+							/>
+						</Field>
+					</div>
+
+					<div className="flex min-w-0 flex-col items-start gap-2">
+						<p className="contact-field__label u-mono text-[0.6875rem] text-[var(--text-muted)]">
+							{printForm.attachment.label}
+						</p>
+						<input
+							ref={attachmentInputRef}
+							type="file"
+							accept={PRINT_ATTACHMENT_ACCEPT}
+							hidden
+							disabled={isSubmitting}
+							onChange={(event) => {
+								const file = event.currentTarget.files?.[0];
+								event.currentTarget.value = "";
+								if (!file) return;
+								setAttachment(file);
+								setAttachmentError(validatePrintAttachment(file));
+								setServerError(null);
+							}}
+						/>
+						<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+							<button
+								ref={attachmentButtonRef}
+								type="button"
+								disabled={isSubmitting}
+								aria-describedby={`${attachmentId}-hint${attachmentError ? ` ${attachmentId}-error` : ""}`}
+								onClick={() => attachmentInputRef.current?.click()}
+								className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-light)] disabled:opacity-60"
+							>
+								<Paperclip className="size-4" aria-hidden="true" />
+								{attachment
+									? printForm.attachment.replace
+									: printForm.attachment.choose}
+							</button>
+							{attachment ? (
+								<button
+									type="button"
+									disabled={isSubmitting}
+									onClick={() => {
+										setAttachment(null);
+										setAttachmentError(undefined);
+										setServerError(null);
+										attachmentButtonRef.current?.focus();
+									}}
+									className="min-h-11 text-sm text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] disabled:opacity-60"
+								>
+									{printForm.attachment.remove}
+								</button>
+							) : null}
+						</div>
+						<p
+							id={`${attachmentId}-hint`}
+							className="text-[0.8125rem] text-[var(--text-muted)]"
+						>
+							{printForm.attachment.hint}
+						</p>
+						{attachment ? (
+							<p
+								role="status"
+								className="max-w-full text-sm text-[var(--text-secondary)] [overflow-wrap:anywhere]"
+							>
+								{isSubmitting
+									? `${printForm.attachment.pending} ${attachment.name}`
+									: attachment.name}
+							</p>
+						) : null}
+						{attachmentError ? (
+							<p
+								id={`${attachmentId}-error`}
+								role="alert"
+								className="text-[0.8125rem] text-[var(--error)]"
+							>
+								{attachmentError}
+							</p>
+						) : null}
+					</div>
+				</>
+			) : null}
 
 			{/* ── Согласие ───────────────────────────────────────────────── */}
 			<div className="flex flex-col gap-2">
@@ -395,7 +534,7 @@ function Field({
 	children: React.ReactNode;
 }) {
 	return (
-		<div className="flex flex-col gap-2">
+		<div className="flex min-w-0 flex-col gap-2">
 			<div className="contact-field" data-invalid={error ? "true" : undefined}>
 				<label
 					htmlFor={id}
@@ -407,6 +546,7 @@ function Field({
 			</div>
 
 			<p
+				id={`${id}-hint`}
 				className={cn(
 					"min-h-[1.125rem] text-[0.8125rem] leading-tight",
 					error ? "text-[var(--error)]" : "text-[var(--text-muted)]",

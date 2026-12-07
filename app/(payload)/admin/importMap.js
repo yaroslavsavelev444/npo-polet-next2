@@ -1,5 +1,6 @@
 import { CopySpecificationsField as CopySpecificationsField_b6c7e6b030116e4ac71547c82b5abc68 } from '@/payload/fields/CopySpecifications/CopySpecificationsField'
 import { OrderAnalyticsButton as OrderAnalyticsButton_089db6403a365d8cd9d461900808ae9c } from '@/modules/order-analytics/admin/OrderAnalyticsButton'
+import { PrintAttachmentField as PrintAttachmentField_73e87b236dc2b6f22e2905da8af87e9c } from '@/modules/contact/admin/PrintAttachmentField'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -26,6 +27,7 @@ import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1e
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { RelationshipFeatureClient as RelationshipFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ChecklistFeatureClient as ChecklistFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { FaqFeedbackField as FaqFeedbackField_227d942cbfd7c5760975f3dcb7587967 } from '@/modules/faq/admin/FaqFeedbackField'
 import { FaqQuestionRowLabel as FaqQuestionRowLabel_8d8e10dfc01b708570170de9cd7be6b7 } from '@/payload/collections/FaqQuestionRowLabel'
 import { HomeDocumentRowLabel as HomeDocumentRowLabel_9ed9fe4ea83c1de3edb3f090bf40a96a } from '@/payload/fields/HomeDocumentRowLabel'
 import { SupportNavLink as SupportNavLink_441788eb9cd3ca7bc2ab2f9ea35a3165 } from '@/modules/support-chat/admin/SupportNavLink'
@@ -38,6 +40,7 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 export const importMap = {
   "@/payload/fields/CopySpecifications/CopySpecificationsField#CopySpecificationsField": CopySpecificationsField_b6c7e6b030116e4ac71547c82b5abc68,
   "@/modules/order-analytics/admin/OrderAnalyticsButton#OrderAnalyticsButton": OrderAnalyticsButton_089db6403a365d8cd9d461900808ae9c,
+  "@/modules/contact/admin/PrintAttachmentField#PrintAttachmentField": PrintAttachmentField_73e87b236dc2b6f22e2905da8af87e9c,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -64,6 +67,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#RelationshipFeatureClient": RelationshipFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ChecklistFeatureClient": ChecklistFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "@/modules/faq/admin/FaqFeedbackField#FaqFeedbackField": FaqFeedbackField_227d942cbfd7c5760975f3dcb7587967,
   "@/payload/collections/FaqQuestionRowLabel#FaqQuestionRowLabel": FaqQuestionRowLabel_8d8e10dfc01b708570170de9cd7be6b7,
   "@/payload/fields/HomeDocumentRowLabel#HomeDocumentRowLabel": HomeDocumentRowLabel_9ed9fe4ea83c1de3edb3f090bf40a96a,
   "@/modules/support-chat/admin/SupportNavLink#SupportNavLink": SupportNavLink_441788eb9cd3ca7bc2ab2f9ea35a3165,

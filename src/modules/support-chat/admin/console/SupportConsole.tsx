@@ -6,6 +6,7 @@ import { ContextPanel } from "./ContextPanel";
 import { ConversationList } from "./ConversationList";
 import { ConversationPane } from "./ConversationPane";
 import styles from "./console.module.css";
+import { createStaffDraftStore } from "./drafts";
 import {
 	notificationsSupported,
 	requestNotificationPermission,
@@ -39,6 +40,7 @@ export function SupportConsole({
 		initialConversationId,
 	});
 	const { state } = api;
+	const [drafts] = useState(() => createStaffDraftStore(me.adminId));
 	const consoleRef = useRef<HTMLDivElement>(null);
 	const [toast, setToast] = useState<string | null>(null);
 	const [permission, setPermission] = useState<
@@ -187,6 +189,7 @@ export function SupportConsole({
 					<>
 						<ConversationPane
 							api={api}
+							drafts={drafts}
 							conversation={selected}
 							me={me}
 							siteUrl={siteUrl}

@@ -16,6 +16,7 @@ export interface ContactRequestAdminEmailData {
 	message?: string;
 	/** Заявка на товар: название, абсолютная ссылка, количество. */
 	product?: { title: string; url: string; quantity: number };
+	print?: { quantity?: number; deadline?: string; hasAttachment: boolean };
 	/** ISO-строка момента подтверждения согласия на обработку ПДн. */
 	consentAcceptedAt: string;
 	consentUrl: string;
@@ -26,10 +27,8 @@ export interface ContactRequestAdminEmailData {
  * Письмо персоналу о новом сообщении со страницы контактов.
  *
  * В теле письма — ВСЁ, что отправил посетитель, плюс отметка о согласии на
- * обработку персональных данных. Смысл в том, чтобы на обращение можно было
- * ответить прямо из почты, не заходя в админку: адресату видно имя, адрес,
- * текст целиком и время. Ссылка «Открыть в админке» нужна для смены статуса,
- * а не для чтения.
+ * обработку персональных данных. Карточка обращения даёт доступ к файлу
+ * заявки и позволяет менять её статус.
  *
  * Тема письма содержит тип обращения и имя отправителя: в общем ящике отдела
  * продаж список писем должен читаться без открытия каждого, а заявку на
@@ -58,6 +57,17 @@ function render(data: ContactRequestAdminEmailData): RenderedEmail {
 		: "";
 	const consentAt = formatDate(data.consentAcceptedAt);
 	const heading = HEADINGS[data.topic];
+	const printRows: [string, string][] = [];
+	if (data.topic === "print3d" && data.print) {
+		if (data.print.quantity !== undefined)
+			printRows.push(["Тираж", `${data.print.quantity} шт.`]);
+		if (data.print.deadline)
+			printRows.push(["Желаемый срок", data.print.deadline]);
+		printRows.push([
+			"Вложение",
+			data.print.hasAttachment ? "Доступно в карточке заявки" : "Без файла",
+		]);
+	}
 	const phoneRow = data.phone
 		? renderRow(
 				"Телефон",
@@ -73,6 +83,7 @@ function render(data: ContactRequestAdminEmailData): RenderedEmail {
       ${phoneRow}
       ${data.product ? renderRow("Товар", `<a href="${data.product.url}" style="color:#FF4500;text-decoration:none;">${escapeHtml(data.product.title)}</a>`) : ""}
       ${data.product ? renderRow("Количество", `${data.product.quantity} шт.`) : ""}
+      ${printRows.map(([label, value]) => renderRow(label, escapeHtml(value))).join("")}
     </table>
     ${
 			messageHtml
@@ -105,6 +116,7 @@ function render(data: ContactRequestAdminEmailData): RenderedEmail {
 						`Количество: ${data.product.quantity} шт.`,
 					]
 				: []),
+			...printRows.map(([label, value]) => `${label}: ${value}`),
 			"",
 			...(data.message ? [data.message, ""] : []),
 			`Согласие на обработку ПДн подтверждено ${consentAt} (МСК): ${data.consentUrl}`,

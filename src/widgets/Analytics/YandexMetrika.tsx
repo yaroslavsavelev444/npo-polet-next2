@@ -2,7 +2,8 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import Script from "next/script";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { getMetrikaPageUrl } from "@/modules/analytics/lib/metrika-url";
 
 declare global {
 	interface Window {
@@ -26,11 +27,16 @@ const YM_ID = process.env.NEXT_PUBLIC_YM_ID;
  * счётчик и портили статистику.
  */
 export function YandexMetrika() {
+	const [ready, setReady] = useState(false);
 	if (!YM_ID) return null;
 
 	return (
 		<>
-			<Script id="yandex-metrika" strategy="afterInteractive">
+			<Script
+				id="yandex-metrika"
+				strategy="afterInteractive"
+				onReady={() => setReady(true)}
+			>
 				{`
           (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
           m[i].l=1*new Date();
@@ -53,9 +59,7 @@ export function YandexMetrika() {
         роняет любую страницу, которую иначе отрендерил бы статически
         ("useSearchParams should be wrapped in a suspense boundary").
       */}
-			<Suspense fallback={null}>
-				<MetrikaPageViews />
-			</Suspense>
+			<Suspense fallback={null}>{ready && <MetrikaPageViews />}</Suspense>
 		</>
 	);
 }
@@ -63,20 +67,26 @@ export function YandexMetrika() {
 /**
  * Досылает просмотр страницы при клиентской навигации.
  *
- * Метрика сама засчитывает хит только при полной загрузке документа, а App
- * Router почти все переходы делает на клиенте. Без этого хука в статистике
- * оставалась бы только первая страница каждого визита.
+ * При defer: true отправляет также первый просмотр, когда очередь ym готова.
+ * Из URL передаёт только параметры атрибуции.
  */
 function MetrikaPageViews() {
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
+	const pageUrl = getMetrikaPageUrl(pathname, searchParams);
+	const previousPage = useRef<string>(null);
 
 	useEffect(() => {
 		if (!YM_ID || typeof window.ym !== "function") return;
+		if (previousPage.current === pageUrl) return;
 
-		const query = searchParams.toString();
-		window.ym(Number(YM_ID), "hit", pathname + (query ? `?${query}` : ""));
-	}, [pathname, searchParams]);
+		const referer = (previousPage.current ?? document.referrer).split(
+			/[?#]/,
+			1,
+		)[0];
+		window.ym(Number(YM_ID), "hit", pageUrl, { referer });
+		previousPage.current = pageUrl;
+	}, [pageUrl]);
 
 	return null;
 }

@@ -5,6 +5,7 @@ import { Reveal } from "@/shared/components/motion/Reveal";
 import { cn } from "@/utils/cn";
 import type { FaqQuestionView } from "../types";
 import { FaqAnswer } from "./FaqAnswer";
+import { FaqVote } from "./FaqVote";
 
 /**
  * Аккордеон вопросов — общий для главной и для страницы /faq.
@@ -177,6 +178,14 @@ export function FaqAccordion({
 										)}
 									>
 										<FaqAnswer answer={question.answer} />
+										{question.feedback ? (
+											<div inert={!isOpen} aria-hidden={!isOpen}>
+												<FaqVote
+													key={question.feedback.revision}
+													{...question.feedback}
+												/>
+											</div>
+										) : null}
 									</div>
 								</div>
 							</div>
@@ -227,6 +236,7 @@ export function FaqNoScriptStyles() {
 			<style>{`
 				.accordion-panel { grid-template-rows: 1fr !important; }
 				.accordion-panel > * { opacity: 1 !important; transform: none !important; }
+				.faq-answer-feedback { display: none; }
 			`}</style>
 		</noscript>
 	);

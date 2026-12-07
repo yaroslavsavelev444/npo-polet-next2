@@ -1,6 +1,11 @@
 import type { CollectionConfig } from "payload";
+import {
+	PRINT_REQUEST_LIMITS,
+	printQuantitySchema,
+} from "../../modules/contact/schemas/contact-request.schema.ts";
 import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
+import { downloadPrintAttachment } from "./endpoints/downloadPrintAttachment.ts";
 
 /**
  * Обращения с сайта: форма на странице контактов (/contacts), заявки на
@@ -83,6 +88,7 @@ export const ContactRequests: CollectionConfig = {
 		update: isAdminOrSuperAdmin,
 		delete: isAdminOrSuperAdmin,
 	},
+	endpoints: [downloadPrintAttachment],
 
 	hooks: {
 		afterChange: [createRevalidateCacheHook("contact-requests")],
@@ -146,6 +152,41 @@ export const ContactRequests: CollectionConfig = {
 				const text = value?.trim() ?? "";
 				if (topicOf(siblingData) === "product") return true;
 				return text.length >= 10 ? true : "Минимум 10 символов";
+			},
+		},
+
+		// ── Заявка на 3D-печать ──────────────────────────────────────────────
+		{
+			name: "printQuantity",
+			type: "number",
+			label: "Тираж, шт.",
+			access: { update: () => false },
+			validate: (value: unknown) =>
+				value == null ||
+				printQuantitySchema.safeParse(value).success ||
+				"Укажите целое число от 1 до 100 000",
+			admin: { condition: (data) => data?.topic === "print3d", readOnly: true },
+		},
+		{
+			name: "printDeadline",
+			type: "text",
+			label: "Желаемый срок изготовления",
+			maxLength: PRINT_REQUEST_LIMITS.deadline.max,
+			access: { update: () => false },
+			admin: { condition: (data) => data?.topic === "print3d", readOnly: true },
+		},
+		{
+			name: "printAttachmentName",
+			type: "text",
+			label: "Модель или эскиз",
+			access: { update: () => false },
+			admin: {
+				condition: (data) => data?.topic === "print3d",
+				readOnly: true,
+				components: {
+					Field:
+						"@/modules/contact/admin/PrintAttachmentField#PrintAttachmentField",
+				},
 			},
 		},
 

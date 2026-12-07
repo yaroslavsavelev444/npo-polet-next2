@@ -9,6 +9,7 @@
  * админке. Здесь только обвязка — заголовки, пояснения, подписи кнопок.
  */
 
+import { PRINT_ATTACHMENT_MAX_MB } from "../lib/print-attachment";
 import type { SocialPlatform } from "../lib/social-config";
 
 export const hero = {
@@ -107,8 +108,21 @@ export const printForm = {
 		message: {
 			label: "Что напечатать",
 			placeholder:
-				"Деталь или модель, размеры, количество, сроки. Ссылку на файл модели можно вставить сюда.",
+				"Опишите деталь, её размеры и требования к материалу или прочности.",
 		},
+		quantity: { label: "Тираж, шт. — по желанию", placeholder: "Например, 10" },
+		deadline: {
+			label: "Желаемый срок — по желанию",
+			placeholder: "Например, до 20 декабря",
+		},
+	},
+	attachment: {
+		label: "Модель или эскиз — по желанию",
+		hint: `Один файл STL, STEP, STP, PDF, PNG или JPEG до ${PRINT_ATTACHMENT_MAX_MB} МБ.`,
+		choose: "Прикрепить файл",
+		replace: "Заменить файл",
+		remove: "Убрать файл",
+		pending: "Загружаем файл",
 	},
 
 	consent: form.consent,
