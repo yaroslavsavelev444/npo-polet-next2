@@ -24,6 +24,7 @@
 // первой строки main() — той же граблей, что описана в scripts/payload-cli.mts.
 import "dotenv/config";
 import { getPayload } from "payload";
+import { slugify } from "transliteration";
 import config from "../payload.config.ts";
 
 const TODO = "[ЗАПОЛНИТЬ] ";
@@ -210,6 +211,8 @@ async function main() {
 			limit: 1,
 			overrideAccess: true,
 		});
+		const previousQuestions = existing.docs[0]?.questions ?? [];
+		const matchedIds = new Set<string>();
 
 		const data = {
 			title: topic.title,
@@ -217,13 +220,25 @@ async function main() {
 			description: topic.description,
 			order: topic.order,
 			isActive: true,
-			questions: topic.questions.map((question, index) => ({
-				question: question.question,
-				answer: richText(question.answer),
-				isFeatured: Boolean(question.isFeatured),
-				isActive: true,
-				order: (index + 1) * 10,
-			})),
+			questions: topic.questions.map((question, index) => {
+				const candidates = previousQuestions.filter(
+					(row) => row.id && !matchedIds.has(row.id),
+				);
+				const slug = slugify(question.question, { lowercase: true });
+				const previous =
+					candidates.find((row) => row.question === question.question) ??
+					candidates.find((row) => slug && row.slug === slug);
+				if (previous?.id) matchedIds.add(previous.id);
+				return {
+					id: previous?.id,
+					slug: previous?.slug,
+					question: question.question,
+					answer: richText(question.answer),
+					isFeatured: Boolean(question.isFeatured),
+					isActive: true,
+					order: (index + 1) * 10,
+				};
+			}),
 		};
 
 		if (existing.docs.length > 0) {

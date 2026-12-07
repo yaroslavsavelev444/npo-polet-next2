@@ -52,6 +52,7 @@
 		"test:e2e": "tests/e2e/.runner/node_modules/.bin/playwright test --config tests/e2e/playwright.config.ts",
 		"test:e2e:support": "tests/e2e/.runner/node_modules/.bin/playwright test --config tests/e2e/support-chat.config.ts",
 		"test:e2e:yandex": "tests/e2e/.runner/node_modules/.bin/playwright test --config tests/e2e/yandex-id.config.ts",
+		"test:e2e:metrika": "tests/e2e/.runner/node_modules/.bin/playwright test --config tests/e2e/metrika.config.ts",
 		"test:e2e:ui": "tests/e2e/.runner/node_modules/.bin/playwright test --config tests/e2e/playwright.config.ts --ui",
 		"e2e:install": "npm --prefix tests/e2e/.runner install && ln -sfn .runner/node_modules tests/e2e/node_modules && tests/e2e/.runner/node_modules/.bin/playwright install chromium",
 		"payload:migrate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/payload-cli.mts migrate",

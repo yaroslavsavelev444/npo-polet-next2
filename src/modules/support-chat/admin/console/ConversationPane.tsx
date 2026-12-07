@@ -12,6 +12,7 @@ import { SUPPORT_TOPICS } from "../../lib/constants";
 import { CLIENT_EVENTS, type StaffConversationDTO } from "../../lib/events";
 import { Composer } from "./Composer";
 import styles from "./console.module.css";
+import type { StaffDraftStore } from "./drafts";
 import { dayLabel, fullTime } from "./format";
 import { MessageBubble } from "./MessageBubble";
 import type { ConsoleApi } from "./useConsole";
@@ -48,6 +49,7 @@ function snoozeOptions(): { label: string; until: () => string }[] {
  */
 export function ConversationPane({
 	api,
+	drafts,
 	conversation,
 	me,
 	siteUrl,
@@ -55,6 +57,7 @@ export function ConversationPane({
 	onBack,
 }: {
 	api: ConsoleApi;
+	drafts: StaffDraftStore;
 	conversation: StaffConversationDTO;
 	me: { adminId: number; name: string };
 	siteUrl: string;
@@ -401,6 +404,7 @@ export function ConversationPane({
 			<Composer
 				key={conversation.id}
 				api={api}
+				drafts={drafts}
 				conversation={conversation}
 				messages={messages}
 				suggestions={state.suggestions[conversation.id] ?? []}

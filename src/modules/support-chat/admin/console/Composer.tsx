@@ -10,6 +10,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useStore } from "zustand";
 import { renderCannedBody } from "../../lib/canned-render";
 import {
 	MESSAGE_MAX_ATTACHMENTS,
@@ -23,10 +24,10 @@ import {
 	type SupportMessageDTO,
 } from "../../lib/events";
 import styles from "./console.module.css";
+import { EMPTY_DRAFT, type StaffDraft, type StaffDraftStore } from "./drafts";
 import { fileSize } from "./format";
 import type { ConsoleApi } from "./useConsole";
 
-const DRAFT_PREFIX = "support-draft:";
 const COMPOSING_THROTTLE_MS = 3_000;
 
 interface KnowledgeHint {
@@ -34,23 +35,6 @@ interface KnowledgeHint {
 	title: string;
 	href: string;
 	snippet: string | null;
-}
-
-function readDraft(conversationId: number): string {
-	try {
-		return window.localStorage.getItem(DRAFT_PREFIX + conversationId) ?? "";
-	} catch {
-		return "";
-	}
-}
-
-function writeDraft(conversationId: number, text: string): void {
-	try {
-		if (text) window.localStorage.setItem(DRAFT_PREFIX + conversationId, text);
-		else window.localStorage.removeItem(DRAFT_PREFIX + conversationId);
-	} catch {
-		// Черновик — удобство: без хранилища просто не переживёт перезагрузку.
-	}
 }
 
 /**
@@ -68,6 +52,7 @@ function writeDraft(conversationId: number, text: string): void {
  */
 export function Composer({
 	api,
+	drafts,
 	conversation,
 	messages,
 	suggestions,
@@ -75,6 +60,7 @@ export function Composer({
 	siteUrl,
 }: {
 	api: ConsoleApi;
+	drafts: StaffDraftStore;
 	conversation: StaffConversationDTO;
 	messages: SupportMessageDTO[];
 	suggestions: CannedSuggestionDTO[];
@@ -82,16 +68,11 @@ export function Composer({
 	siteUrl: string;
 }) {
 	const conversationId = conversation.id;
-	const [text, setText] = useState(() => readDraft(conversationId));
-	const [kind, setKind] = useState<"text" | "note">("text");
-	const [attachments, setAttachments] = useState<SupportAttachmentDTO[]>([]);
-	const [documents, setDocuments] = useState<{ id: number; title: string }[]>(
-		[],
+	const { text, kind, attachments, documents, missing, uploading } = useStore(
+		drafts,
+		(state) => state.drafts[conversationId] ?? EMPTY_DRAFT,
 	);
-	const [cannedResponseId, setCannedResponseId] = useState<number | null>(null);
-	const [uploading, setUploading] = useState(0);
 	const [error, setError] = useState<string | null>(null);
-	const [missing, setMissing] = useState<string[]>([]);
 	const [canned, setCanned] = useState<CannedSuggestionDTO[]>([]);
 	const [slashIndex, setSlashIndex] = useState(0);
 	const [kbOpen, setKbOpen] = useState(false);
@@ -111,7 +92,17 @@ export function Composer({
 			.catch(() => {});
 	}, [api]);
 
-	useEffect(() => writeDraft(conversationId, text), [conversationId, text]);
+	useEffect(
+		() => drafts.getState().load(conversationId),
+		[conversationId, drafts],
+	);
+
+	function updateDraft(patch: (current: StaffDraft) => Partial<StaffDraft>) {
+		drafts.getState().update(conversationId, (current) => ({
+			...patch(current),
+			...(resolved ? { kind: "note" as const } : {}),
+		}));
+	}
 
 	const slashQuery = /^\/(\S*)$/.exec(text)?.[1]?.toLowerCase() ?? null;
 	const slashMatches = useMemo(() => {
@@ -162,10 +153,12 @@ export function Composer({
 			менеджер: me.name,
 			номерЗаказа: orderNumber,
 		});
-		setText(rendered);
-		setMissing(absent);
-		setCannedResponseId(item.id);
-		setDocuments(item.documents);
+		updateDraft(() => ({
+			text: rendered,
+			missing: absent,
+			cannedResponseId: item.id,
+			documents: item.documents,
+		}));
 		textareaRef.current?.focus();
 	}
 
@@ -175,7 +168,7 @@ export function Composer({
 			MESSAGE_MAX_ATTACHMENTS - attachments.length,
 		);
 		for (const file of list) {
-			setUploading((n) => n + 1);
+			updateDraft((current) => ({ uploading: current.uploading + 1 }));
 			try {
 				const body = new FormData();
 				body.append("file", file);
@@ -190,10 +183,10 @@ export function Composer({
 				};
 				if (!response.ok || !data.attachment)
 					throw new Error(data.error?.message ?? "Не удалось загрузить");
-				setAttachments((current) => [
-					...current,
-					data.attachment as SupportAttachmentDTO,
-				]);
+				const attachment = data.attachment;
+				updateDraft((current) => ({
+					attachments: [...current.attachments, attachment],
+				}));
 			} catch (uploadError) {
 				setError(
 					uploadError instanceof Error
@@ -201,12 +194,14 @@ export function Composer({
 						: "Не удалось загрузить",
 				);
 			} finally {
-				setUploading((n) => n - 1);
+				updateDraft((current) => ({ uploading: current.uploading - 1 }));
 			}
 		}
 	}
 
 	function send() {
+		const { text, kind, attachments, documents, uploading, cannedResponseId } =
+			drafts.getState().drafts[conversationId] ?? EMPTY_DRAFT;
 		const body = text.trim();
 		if (!body && attachments.length === 0 && documents.length === 0) return;
 		if (uploading > 0) return;
@@ -215,7 +210,7 @@ export function Composer({
 				conversationId,
 				clientMessageId: crypto.randomUUID(),
 				body,
-				kind: effectiveKind,
+				kind: resolved ? "note" : kind,
 				attachmentIds: attachments.map((file) => file.id),
 				documentIds: documents.map((doc) => doc.id),
 				...(cannedResponseId ? { cannedResponseId } : {}),
@@ -223,11 +218,7 @@ export function Composer({
 			attachments,
 			documents,
 		});
-		setText("");
-		setAttachments([]);
-		setDocuments([]);
-		setCannedResponseId(null);
-		setMissing([]);
+		updateDraft((current) => ({ ...EMPTY_DRAFT, kind: current.kind }));
 		setError(null);
 		signalComposing(false);
 	}
@@ -250,7 +241,7 @@ export function Composer({
 				return;
 			}
 			if (event.key === "Escape") {
-				setText("");
+				updateDraft(() => ({ text: "" }));
 				return;
 			}
 		}
@@ -297,10 +288,9 @@ export function Composer({
 
 	function insertLink(hint: KnowledgeHint) {
 		const url = new URL(hint.href, siteUrl || window.location.origin).href;
-		setText(
-			(current) =>
-				`${current}${current && !current.endsWith("\n") ? "\n" : ""}${hint.title}: ${url}`,
-		);
+		updateDraft(({ text }) => ({
+			text: `${text}${text && !text.endsWith("\n") ? "\n" : ""}${hint.title}: ${url}`,
+		}));
 		setKbOpen(false);
 		textareaRef.current?.focus();
 	}
@@ -369,7 +359,11 @@ export function Composer({
 								type="button"
 								aria-label={`Убрать ${file.filename}`}
 								onClick={() =>
-									setAttachments((list) => list.filter((a) => a.id !== file.id))
+									updateDraft((current) => ({
+										attachments: current.attachments.filter(
+											(a) => a.id !== file.id,
+										),
+									}))
 								}
 							>
 								×
@@ -383,7 +377,9 @@ export function Composer({
 								type="button"
 								aria-label={`Убрать ${doc.title}`}
 								onClick={() =>
-									setDocuments((list) => list.filter((d) => d.id !== doc.id))
+									updateDraft((current) => ({
+										documents: current.documents.filter((d) => d.id !== doc.id),
+									}))
 								}
 							>
 								×
@@ -420,11 +416,13 @@ export function Composer({
 						: "Ответ покупателю. «/» — заготовки, Shift+Enter — новая строка"
 				}
 				onChange={(event) => {
-					setText(event.target.value);
+					const value = event.target.value;
+					updateDraft((current) => ({
+						text: value,
+						cannedResponseId: value ? current.cannedResponseId : null,
+					}));
 					setSlashIndex(0);
-					if (cannedResponseId && !event.target.value)
-						setCannedResponseId(null);
-					signalComposing(event.target.value.length > 0);
+					signalComposing(value.length > 0);
 				}}
 				onKeyDown={onKeyDown}
 				onPaste={onPaste}
@@ -452,9 +450,10 @@ export function Composer({
 							type="checkbox"
 							checked={effectiveKind === "note"}
 							disabled={resolved}
-							onChange={(event) =>
-								setKind(event.target.checked ? "note" : "text")
-							}
+							onChange={(event) => {
+								const kind = event.target.checked ? "note" : "text";
+								updateDraft(() => ({ kind }));
+							}}
 						/>
 						Заметка
 					</label>

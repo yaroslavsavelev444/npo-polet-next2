@@ -258,6 +258,7 @@ export async function proxy(req: NextRequest) {
 		// присланный покупателем файл не должен получить права страницы
 		// витрины. CSP витрины поверх него этот запрет отменял бы.
 		pathname.startsWith("/api/support/attachments/") ||
+		/^\/api\/contact-requests\/[^/]+\/print-attachment$/.test(pathname) ||
 		pathname.startsWith("/admin") ||
 		pathname.includes(".")
 	) {

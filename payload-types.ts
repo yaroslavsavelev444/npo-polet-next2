@@ -984,7 +984,7 @@ export interface Feedback {
   createdAt: string;
 }
 /**
- * Сообщения со страницы «Контакты», заявки на 3D-печать с главной и заявки на недоступные товары
+ * Сообщения со страницы «Контакты», заявки со страницы «3D-печать» и заявки на недоступные товары
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "contact-requests".
@@ -996,6 +996,9 @@ export interface ContactRequest {
   email?: string | null;
   phone?: string | null;
   message?: string | null;
+  printQuantity?: number | null;
+  printDeadline?: string | null;
+  printAttachmentName?: string | null;
   /**
    * Товар, по которому оставлена заявка.
    */
@@ -1559,6 +1562,7 @@ export interface Faq {
           };
           [k: string]: unknown;
         };
+        feedbackRevision?: string | null;
         /**
          * Заполняется автоматически. Даёт прямую ссылку вида /faq#dostavka-sroki.
          */
@@ -2867,6 +2871,9 @@ export interface ContactRequestsSelect<T extends boolean = true> {
   email?: T;
   phone?: T;
   message?: T;
+  printQuantity?: T;
+  printDeadline?: T;
+  printAttachmentName?: T;
   product?: T;
   quantity?: T;
   user?: T;
@@ -3272,6 +3279,7 @@ export interface FaqSelect<T extends boolean = true> {
     | {
         question?: T;
         answer?: T;
+        feedbackRevision?: T;
         slug?: T;
         isFeatured?: T;
         order?: T;

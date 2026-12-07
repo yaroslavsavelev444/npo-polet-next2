@@ -242,13 +242,30 @@ test("переписка покупателя и менеджера: сообщ�
 	await expect(widget.getByText(/прочитано/).first()).toBeVisible();
 
 	// ── Заметка до покупателя не доходит ──────────────────────────────────────
+	await manager.setViewportSize({ width: 390, height: 844 });
 	await pane.getByRole("checkbox", { name: "Заметка" }).check();
-	await pane
-		.getByRole("textbox", { name: "Текст заметки" })
-		.fill("Внутреннее: клиент из тендера");
-	await pane.getByRole("button", { name: "Сохранить заметку" }).click();
+	const note = pane.getByRole("textbox", { name: "Текст заметки" });
+	await note.fill("Внутреннее: клиент из тендера");
+	await pane.locator('input[type="file"]').setInputFiles({
+		name: "заметка.pdf",
+		mimeType: "application/pdf",
+		buffer: PDF,
+	});
+	await expect(
+		pane.getByRole("button", { name: "Убрать заметка.pdf" }),
+	).toBeVisible();
+	await pane.getByRole("button", { name: "К диалогам" }).tap();
+	await expect(pane).toBeHidden();
+	await row.tap();
+	await expect(pane.getByRole("checkbox", { name: "Заметка" })).toBeChecked();
+	await expect(note).toHaveValue("Внутреннее: клиент из тендера");
+	await expect(
+		pane.getByRole("button", { name: "Убрать заметка.pdf" }),
+	).toBeVisible();
+	await pane.getByRole("button", { name: "Сохранить заметку" }).tap();
 	await expect(pane.getByText("Внутреннее: клиент из тендера")).toBeVisible();
 	await pane.getByRole("checkbox", { name: "Заметка" }).uncheck();
+	await manager.setViewportSize({ width: 1280, height: 900 });
 
 	// ── Вложение от покупателя ────────────────────────────────────────────────
 	await widget.locator('input[type="file"]').setInputFiles({
@@ -269,6 +286,7 @@ test("переписка покупателя и менеджера: сообщ�
 	await expect(widget.getByText("Внутреннее: клиент из тендера")).toHaveCount(
 		0,
 	);
+	await expect(widget.getByText(/заметка\.pdf/)).toHaveCount(0);
 
 	// ── Закрытие и оценка ─────────────────────────────────────────────────────
 	await pane.getByRole("button", { name: "Закрыть диалог" }).click();

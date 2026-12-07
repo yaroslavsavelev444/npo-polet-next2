@@ -6,6 +6,8 @@ import {
 } from "../email/index.ts";
 import { emailLogger } from "../email/logger.ts";
 import { getAdminEmailAddresses } from "../email/recipients/getAdminEmails.ts";
+import type { ContactRequestAdminEmailData } from "../email/templates/contact/contact-request-admin.template.ts";
+import { adminUrl } from "./admin-url.ts";
 
 export interface NewContactRequestNotification {
 	id: number | string;
@@ -16,6 +18,7 @@ export interface NewContactRequestNotification {
 	message?: string;
 	/** Заявка на товар: что и сколько. */
 	product?: { title: string; url: string; quantity: number };
+	print?: ContactRequestAdminEmailData["print"];
 	consentAcceptedAt: Date;
 	consentDocument: string;
 }
@@ -52,6 +55,7 @@ export async function notifyNewContactRequest(
 				email: request.email,
 				phone: request.phone,
 				message: request.message,
+				print: request.print,
 				product: request.product
 					? {
 							title: request.product.title,
@@ -61,7 +65,10 @@ export async function notifyNewContactRequest(
 					: undefined,
 				consentAcceptedAt: request.consentAcceptedAt.toISOString(),
 				consentUrl: `${appUrl}/consents/${request.consentDocument}`,
-				adminUrl: `${appUrl}/admin/collections/contact-requests/${request.id}`,
+				adminUrl: adminUrl(
+					`/admin/collections/contact-requests/${request.id}`,
+					appUrl,
+				),
 			},
 			{
 				to: admins,

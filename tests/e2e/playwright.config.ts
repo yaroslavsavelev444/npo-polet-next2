@@ -28,9 +28,8 @@ const DADATA_API_KEY = "e2e-test-key";
 
 export default defineConfig({
 	testDir: path.join(DIRNAME, "specs"),
-	// Чат поддержки и Яндекс ID — свои конфиги со шлюзом / моком Яндекса
-	// (support-chat.config.ts, yandex-id.config.ts).
-	testIgnore: /(support-chat|yandex-id)\.spec\.ts/,
+	// Чат, Яндекс ID и Метрика запускаются со своими тестовыми настройками.
+	testIgnore: /(support-chat|yandex-id|metrika-privacy)\.spec\.ts/,
 	outputDir: path.join(DIRNAME, ".output"),
 	globalSetup: path.join(DIRNAME, "global-setup.ts"),
 

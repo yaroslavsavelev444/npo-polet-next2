@@ -2,6 +2,7 @@ import { slugify } from "transliteration";
 import type { Faq } from "@/payload-types";
 import type { FaqQuestionView, FaqTopicView } from "../types";
 import { extractPlainText } from "./extractPlainText";
+import { INITIAL_FAQ_REVISION } from "./feedback";
 
 /**
  * Payload-документы FAQ → вью-модель витрины.
@@ -45,6 +46,13 @@ export function mapFaqTopics(topics: Faq[]): FaqTopicView[] {
 				.sort(byOrder)
 				.map((item, index) => ({
 					id: String(item.id ?? `${topic.id}-${index}`),
+					feedback: item.id
+						? {
+								topicId: topic.id,
+								questionId: item.id,
+								revision: item.feedbackRevision ?? INITIAL_FAQ_REVISION,
+							}
+						: undefined,
 					slug: resolveSlug(
 						item.slug,
 						item.question,

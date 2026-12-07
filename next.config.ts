@@ -95,6 +95,11 @@ const nextConfig: NextConfig = {
 					},
 				],
 			},
+			{
+				source: "/auth/password-reset",
+				// Одноразовый токен не должен попадать в Referer даже внутри сайта.
+				headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+			},
 		];
 	},
 
@@ -104,6 +109,10 @@ const nextConfig: NextConfig = {
 	},
 
 	experimental: {
+		// Заявка на 3D-печать принимает один файл до 10 МиБ. Остальное —
+		// накладные расходы multipart и текстовые поля формы.
+		serverActions: { bodySizeLimit: "11mb" },
+
 		// Кастомная 404 для URL, не совпавших ни с одним маршрутом. Без флага
 		// такие адреса получают дефолтную страницу Next.js: в проекте два
 		// корневых layout'а (витрина и админка Payload), поэтому обычный
