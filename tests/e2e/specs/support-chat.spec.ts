@@ -38,6 +38,70 @@ async function contextPage(
 	return context.newPage();
 }
 
+test("рабочее меню показывает личное непрочитанное до открытия карточки", async ({
+	browser,
+}) => {
+	const manager = await contextPage(browser, "support-manager.json", {
+		viewport: { width: 1440, height: 900 },
+	});
+	const colleague = await contextPage(browser, "support-colleague.json", {
+		viewport: { width: 390, height: 844 },
+	});
+	try {
+		await manager.goto("/admin");
+		const managerToggle = manager.locator("button.nav-toggler").first();
+		await expect(managerToggle).toBeVisible();
+		if (
+			(await managerToggle.getAttribute("aria-label"))?.match(/открыть меню/i)
+		) {
+			await managerToggle.click();
+		}
+		const menu = manager.getByRole("region", { name: "Работа менеджера" });
+		await expect(menu.getByRole("link", { name: "Заказы" })).toBeVisible();
+		await expect(
+			menu.getByRole("link", { name: "Чаты поддержки" }),
+		).toBeVisible();
+		await expect(menu.getByRole("link", { name: "Обращения" })).toBeVisible();
+		const unread = menu.getByRole("link", {
+			name: "Обратная связь, непрочитанных записей: 1",
+		});
+		await expect(unread).toBeInViewport();
+		await unread.click({ timeout: 10_000 });
+		await expect(manager).toHaveURL(/\/admin\/collections\/feedbacks$/);
+		await expect(unread).toBeVisible();
+		await manager
+			.getByRole("link", { name: "Непрочитанные", exact: true })
+			.click();
+		const record = manager.getByRole("link", {
+			name: "Новое сообщение для менеджера",
+		});
+		await expect(record).toBeVisible();
+		await expect(manager.getByRole("img", { name: "Непрочитано" })).toHaveCount(
+			1,
+		);
+		await expect(
+			manager.getByText("Историческое сообщение для менеджера"),
+		).toHaveCount(0);
+		await record.click();
+		await expect(
+			manager.getByRole("heading", { name: "Новое сообщение для менеджера" }),
+		).toBeVisible();
+		await expect(
+			menu.getByRole("link", { name: "Обратная связь", exact: true }),
+		).toBeVisible();
+
+		await colleague.goto("/admin/collections/feedbacks");
+		await colleague.getByRole("button", { name: /открыть меню/i }).click();
+		await expect(
+			colleague.getByRole("link", {
+				name: "Обратная связь, непрочитанных записей: 1",
+			}),
+		).toBeVisible();
+	} finally {
+		await Promise.all([manager.context().close(), colleague.context().close()]);
+	}
+});
+
 test("ссылка ЧОП на главной открывает раздел на телефоне и компьютере", async ({
 	browser,
 }) => {
@@ -132,11 +196,13 @@ test("переписка покупателя и менеджера: сообщ�
 	await expect(
 		manager.getByRole("heading", { name: "Чат поддержки" }),
 	).toBeVisible({ timeout: 60_000 });
-	await manager.getByRole("tab", { name: "Все открытые" }).click();
 	const row = manager
 		.getByRole("navigation", { name: "Диалоги" })
 		.getByRole("button", { name: new RegExp(CUSTOMER_NAME) })
 		.first();
+	await manager.getByRole("tab", { name: "Непрочитанные" }).click();
+	await expect(row.getByRole("img", { name: "Непрочитано" })).toBeVisible();
+	await manager.getByRole("tab", { name: "Все открытые" }).click();
 	await expect(row).toBeVisible();
 	await row.click();
 

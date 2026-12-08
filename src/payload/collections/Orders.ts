@@ -5,6 +5,7 @@ import type {
 	FieldHook,
 } from "payload";
 import type { Order } from "../../../payload-types.ts";
+import { workListFilter } from "../../modules/manager-work/server/list-filter.ts";
 import { orderAnalyticsEndpoint } from "../../modules/order-analytics/server/endpoint.ts";
 import {
 	type OrderContactPreference,
@@ -323,12 +324,19 @@ export const Orders: CollectionConfig = {
 			"pricing",
 			"createdAt",
 		],
-		group: "Магазин",
+		group: false,
+		baseFilter: workListFilter("orders"),
 		// Кнопка «Аналитика заказов» — единственный вход на /admin/orders/analytics.
 		components: {
 			beforeListTable: [
 				"@/modules/order-analytics/admin/OrderAnalyticsButton#OrderAnalyticsButton",
+				"@/modules/manager-work/admin/WorkCollectionUI#WorkListControls",
 			],
+			edit: {
+				beforeDocumentControls: [
+					"@/modules/manager-work/admin/WorkCollectionUI#WorkDocumentRead",
+				],
+			},
 		},
 	},
 
@@ -530,6 +538,9 @@ export const Orders: CollectionConfig = {
 				readOnly: true,
 				position: "sidebar",
 				description: "Генерируется автоматически",
+				components: {
+					Cell: "@/modules/manager-work/admin/WorkCollectionUI#WorkTitleCell",
+				},
 			},
 		},
 

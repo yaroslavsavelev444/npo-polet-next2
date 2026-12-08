@@ -1,4 +1,5 @@
 import type { CollectionConfig } from "payload";
+import { workListFilter } from "../../modules/manager-work/server/list-filter.ts";
 import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
 
@@ -25,7 +26,18 @@ export const Feedbacks: CollectionConfig = {
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "type", "status", "userEmail", "createdAt"],
-		group: "Поддержка",
+		group: false,
+		baseFilter: workListFilter("feedbacks"),
+		components: {
+			beforeListTable: [
+				"@/modules/manager-work/admin/WorkCollectionUI#WorkListControls",
+			],
+			edit: {
+				beforeDocumentControls: [
+					"@/modules/manager-work/admin/WorkCollectionUI#WorkDocumentRead",
+				],
+			},
+		},
 		description: "Обращения пользователей: баги, предложения, вопросы",
 	},
 
@@ -69,6 +81,11 @@ export const Feedbacks: CollectionConfig = {
 			minLength: 5,
 			maxLength: 120,
 			label: "Заголовок",
+			admin: {
+				components: {
+					Cell: "@/modules/manager-work/admin/WorkCollectionUI#WorkTitleCell",
+				},
+			},
 		},
 		{
 			name: "description",

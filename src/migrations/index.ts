@@ -39,6 +39,8 @@ import * as migration_20261117_120000_security_solutions_and_shipping_invoice fr
 import * as migration_20261205_120000_print_request_attachments from "./20261205_120000_print_request_attachments.ts";
 import * as migration_20261205_130000_faq_answer_feedback from "./20261205_130000_faq_answer_feedback.ts";
 
+import * as migration_20261208_120000_manager_work_read_state from "./20261208_120000_manager_work_read_state.ts";
+
 export const migrations = [
 	{
 		up: migration_20260708_081550_initial.up,
@@ -239,5 +241,10 @@ export const migrations = [
 		up: migration_20261205_130000_faq_answer_feedback.up,
 		down: migration_20261205_130000_faq_answer_feedback.down,
 		name: "20261205_130000_faq_answer_feedback",
+	},
+	{
+		up: migration_20261208_120000_manager_work_read_state.up,
+		down: migration_20261208_120000_manager_work_read_state.down,
+		name: "20261208_120000_manager_work_read_state",
 	},
 ];

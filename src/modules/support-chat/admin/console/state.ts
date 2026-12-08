@@ -16,7 +16,13 @@ import type { StaffMessageSendInput } from "../../lib/schemas";
  * все слияния идемпотентны — по id сообщения, по номеру, по «новее/старее».
  */
 
-export type StaffTab = "mine" | "queue" | "open" | "snoozed" | "resolved";
+export type StaffTab =
+	| "mine"
+	| "queue"
+	| "open"
+	| "unread"
+	| "snoozed"
+	| "resolved";
 
 export interface PendingMessage {
 	input: StaffMessageSendInput;
@@ -133,6 +139,12 @@ export function belongsToTab(
 			return c.status === "open" && c.assigneeId === null && !isSnoozed(c, now);
 		case "open":
 			return c.status === "open" && !isSnoozed(c, now);
+		case "unread":
+			return (
+				c.status === "open" &&
+				!isSnoozed(c, now) &&
+				(c.assigneeId === null || c.assigneeId === myAdminId)
+			);
 		case "snoozed":
 			return c.status === "open" && isSnoozed(c, now);
 		case "resolved":
@@ -159,12 +171,6 @@ export function compareForTab(tab: StaffTab) {
 			(time(b.lastMessageAt) ?? 0) - (time(a.lastMessageAt) ?? 0) || b.id - a.id
 		);
 	};
-}
-
-export function isUnreadForStaff(c: StaffConversationDTO): boolean {
-	return (
-		c.lastMessageAuthorType === "customer" && c.staffLastReadSeq < c.lastSeq
-	);
 }
 
 function mergeMessages(

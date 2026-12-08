@@ -63,6 +63,11 @@ export function MessageBubble({
 	return (
 		<article
 			className={className}
+			data-manager-read-seq={
+				message.authorType === "customer" && message.kind === "text"
+					? message.seq
+					: undefined
+			}
 			aria-label={message.kind === "note" ? "Внутренняя заметка" : undefined}
 		>
 			<header className={styles.bubbleHead}>

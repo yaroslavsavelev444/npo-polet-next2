@@ -47,6 +47,11 @@ export const SUPPORT_E2E = {
 		name: "E2E Менеджер чата",
 		displayName: "Ольга",
 	},
+	colleague: {
+		email: "e2e.support-colleague@example.test",
+		password: "E2e-Support-Colleague-2026!",
+		name: "E2E Второй менеджер",
+	},
 };
 
 function extractSid(token: string): string | null {
@@ -89,7 +94,7 @@ async function upsert(
 	return Number(doc.id);
 }
 
-const { customer, manager } = SUPPORT_E2E;
+const { colleague, customer, manager } = SUPPORT_E2E;
 const userId = await upsert("users", customer.email, {
 	password: customer.password,
 	name: customer.name,
@@ -103,6 +108,22 @@ const managerId = await upsert("admins", manager.email, {
 	role: "admin",
 	support: { displayName: manager.displayName },
 });
+await upsert("admins", colleague.email, {
+	password: colleague.password,
+	name: colleague.name,
+	role: "admin",
+});
+
+await payload.db.drizzle.execute(sql`
+	DELETE FROM feedbacks WHERE user_email = 'e2e.manager-work@example.test';
+	INSERT INTO feedbacks (type, title, description, user_email, status, created_at)
+	VALUES
+		('bug', 'Новое сообщение для менеджера', 'Проверка личной отметки о прочтении',
+		 'e2e.manager-work@example.test', 'new', now()),
+		('bug', 'Историческое сообщение для менеджера', 'Запись до включения счётчиков',
+		 'e2e.manager-work@example.test', 'new',
+		 (SELECT started_at - interval '1 day' FROM manager_work_rollout WHERE singleton));
+`);
 
 // Личные заготовки для проверки прокрутки списка по клавишам.
 for (let index = 1; index <= 8; index++) {
@@ -214,11 +235,6 @@ const session = await payload.create({
 	},
 	overrideAccess: true,
 });
-const managerLogin = await payload.login({
-	collection: "admins",
-	data: { email: manager.email, password: manager.password },
-});
-
 const { hostname } = new URL(BASE_URL);
 const cookie = (name: string, value: string) => ({
 	name,
@@ -247,17 +263,20 @@ writeFileSync(
 		2,
 	),
 );
-writeFileSync(
-	path.join(authDir, "support-manager.json"),
-	JSON.stringify(
-		{
-			cookies: [cookie("payload-token", String(managerLogin.token))],
-			origins: [],
-		},
-		null,
-		2,
-	),
-);
+for (const [name, account] of Object.entries({ manager, colleague })) {
+	const login = await payload.login({
+		collection: "admins",
+		data: { email: account.email, password: account.password },
+	});
+	writeFileSync(
+		path.join(authDir, `support-${name}.json`),
+		JSON.stringify(
+			{ cookies: [cookie("payload-token", String(login.token))], origins: [] },
+			null,
+			2,
+		),
+	);
+}
 
 console.log(`E2E чата готов: покупатель ${userId}.`);
 process.exit(0);

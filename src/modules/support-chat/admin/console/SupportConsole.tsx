@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+	useManagerWork,
+	useManagerWorkRows,
+	useUnreadRows,
+} from "@/modules/manager-work/admin/ManagerWorkProvider";
 import { CLIENT_EVENTS } from "../../lib/events";
 import { ContextPanel } from "./ContextPanel";
 import { ConversationList } from "./ConversationList";
@@ -10,8 +15,9 @@ import { createStaffDraftStore } from "./drafts";
 import {
 	notificationsSupported,
 	requestNotificationPermission,
+	setTitleBadge,
 } from "./signals";
-import { belongsToTab, isUnreadForStaff } from "./state";
+import { belongsToTab } from "./state";
 import { useConsole } from "./useConsole";
 
 /**
@@ -86,6 +92,24 @@ export function SupportConsole({
 				.filter((c) => c && belongsToTab(c, state.tab, me.adminId)),
 		[state.tabIds, state.conversations, state.tab, me.adminId],
 	);
+	useManagerWorkRows(
+		"chats",
+		listed.map(({ id }) => id),
+	);
+	const unread = useUnreadRows("chats");
+	const unreadCount = useManagerWork()?.counts?.chats ?? 0;
+	useEffect(() => {
+		setTitleBadge(unreadCount);
+		return () => setTitleBadge(0);
+	}, [unreadCount]);
+
+	// Если первые сто диалогов частично прочитаны, подгружаем следующие.
+	const refreshUnread = api.refreshUnread;
+	useEffect(() => {
+		if (state.tab !== "unread" || state.connection !== "online" || !unreadCount)
+			return;
+		void refreshUnread();
+	}, [refreshUnread, state.tab, state.connection, unreadCount]);
 	const selected =
 		state.selectedId !== null
 			? state.conversations[state.selectedId]
@@ -100,7 +124,7 @@ export function SupportConsole({
 			if (event.code === "KeyN") {
 				event.preventDefault();
 				const next = listed.find(
-					(c) => isUnreadForStaff(c) && c.id !== state.selectedId,
+					(c) => unread?.has(c.id) && c.id !== state.selectedId,
 				);
 				if (next) api.select(next.id);
 			} else if (
@@ -121,7 +145,7 @@ export function SupportConsole({
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [api, listed, selected, state.selectedId]);
+	}, [api, listed, selected, state.selectedId, unread]);
 
 	return (
 		<div
@@ -178,8 +202,13 @@ export function SupportConsole({
 			<div className={styles.layout}>
 				<ConversationList
 					tab={state.tab}
-					conversations={listed}
+					conversations={
+						state.tab === "unread"
+							? listed.filter(({ id }) => unread?.has(id))
+							: listed
+					}
 					selectedId={state.selectedId}
+					unreadIds={unread}
 					typing={state.customerTyping}
 					slaMinutes={slaMinutes}
 					onTab={api.setTab}
@@ -188,6 +217,7 @@ export function SupportConsole({
 				{selected ? (
 					<>
 						<ConversationPane
+							key={selected.id}
 							api={api}
 							drafts={drafts}
 							conversation={selected}

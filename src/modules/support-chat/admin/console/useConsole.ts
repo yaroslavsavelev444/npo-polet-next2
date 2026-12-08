@@ -12,12 +12,11 @@ import {
 	type StaffConversationDTO,
 	type SupportMessageDTO,
 } from "../../lib/events";
-import { notifyNewMessage, setTitleBadge } from "./signals";
+import { notifyNewMessage } from "./signals";
 import {
 	type ConsoleAction,
 	type ConsoleState,
 	initialState,
-	isUnreadForStaff,
 	type PendingMessage,
 	reducer,
 	type StaffTab,
@@ -42,6 +41,7 @@ export interface ConsoleApi {
 	emit: (event: string, data: unknown) => void;
 	dispatch: (action: ConsoleAction) => void;
 	setTab: (tab: StaffTab) => void;
+	refreshUnread: () => Promise<void>;
 	select: (id: number | null) => void;
 	loadOlder: (conversationId: number) => Promise<void>;
 	sendMessage: (message: Omit<PendingMessage, "error">) => void;
@@ -313,18 +313,10 @@ export function useConsole(options: {
 		};
 	}, [options.socketUrl, adminId, loadList, openConversation, request, emit]);
 
-	// ── Счётчик во вкладке браузера ────────────────────────────────────────
-	useEffect(() => {
-		const waiting = Object.values(state.conversations).filter(
-			(c) =>
-				c.status === "open" &&
-				(c.assigneeId === adminId || c.assigneeId === null) &&
-				isUnreadForStaff(c),
-		).length;
-		setTitleBadge(waiting);
-	}, [state.conversations, adminId]);
-
-	useEffect(() => () => setTitleBadge(0), []);
+	const refreshUnread = useCallback(
+		() => loadList("unread").catch(() => {}),
+		[loadList],
+	);
 
 	const setTab = useCallback(
 		(tab: StaffTab) => {
@@ -369,6 +361,7 @@ export function useConsole(options: {
 		emit,
 		dispatch,
 		setTab,
+		refreshUnread,
 		select,
 		loadOlder,
 		sendMessage,

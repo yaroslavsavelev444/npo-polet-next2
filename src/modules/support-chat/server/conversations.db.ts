@@ -1,5 +1,6 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
+import { unreadChatFilter } from "../../manager-work/server/unread.ts";
 import {
 	type ConversationPriority,
 	type ConversationStatus,
@@ -294,7 +295,13 @@ export async function lockConversation(
 	};
 }
 
-export type StaffListTab = "mine" | "queue" | "open" | "snoozed" | "resolved";
+export type StaffListTab =
+	| "mine"
+	| "queue"
+	| "open"
+	| "unread"
+	| "snoozed"
+	| "resolved";
 
 /**
  * Список консоли. Открытые вкладки упорядочены «дольше всех ждёт ответа —
@@ -318,6 +325,7 @@ export async function listConversationsForStaff(
 		mine: sql`c.status = 'open' AND c.assignee_id = ${adminId} AND ${notSnoozed}`,
 		queue: sql`c.status = 'open' AND c.assignee_id IS NULL AND ${notSnoozed}`,
 		open: sql`c.status = 'open' AND ${notSnoozed}`,
+		unread: unreadChatFilter(adminId),
 		snoozed: sql`c.status = 'open' AND c.snoozed_until > now()`,
 		resolved: sql`c.status = 'resolved'`,
 	};

@@ -3,6 +3,7 @@ import {
 	PRINT_REQUEST_LIMITS,
 	printQuantitySchema,
 } from "../../modules/contact/schemas/contact-request.schema.ts";
+import { workListFilter } from "../../modules/manager-work/server/list-filter.ts";
 import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
 import { downloadPrintAttachment } from "./endpoints/downloadPrintAttachment.ts";
@@ -77,7 +78,18 @@ export const ContactRequests: CollectionConfig = {
 			"status",
 			"createdAt",
 		],
-		group: "Поддержка",
+		group: false,
+		baseFilter: workListFilter("contact-requests"),
+		components: {
+			beforeListTable: [
+				"@/modules/manager-work/admin/WorkCollectionUI#WorkListControls",
+			],
+			edit: {
+				beforeDocumentControls: [
+					"@/modules/manager-work/admin/WorkCollectionUI#WorkDocumentRead",
+				],
+			},
+		},
 		description:
 			"Сообщения со страницы «Контакты», заявки со страницы «3D-печать» и заявки на недоступные товары",
 	},
@@ -117,6 +129,11 @@ export const ContactRequests: CollectionConfig = {
 			minLength: 2,
 			maxLength: 80,
 			label: "Имя",
+			admin: {
+				components: {
+					Cell: "@/modules/manager-work/admin/WorkCollectionUI#WorkTitleCell",
+				},
+			},
 		},
 		{
 			// Не `required`: заявка на товар спрашивает телефон, а не почту.
