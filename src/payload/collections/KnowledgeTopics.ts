@@ -27,7 +27,10 @@ import { generateSlug } from "../utils/generateSlug.ts";
  */
 export const KnowledgeTopics: CollectionConfig = {
 	slug: "knowledge-topics",
-	labels: { singular: "Статья базы знаний", plural: "Статьи базы знаний" },
+	labels: {
+		singular: "Knowledge Base Article",
+		plural: "Knowledge Base Articles",
+	},
 
 	admin: {
 		useAsTitle: "title",
@@ -39,7 +42,7 @@ export const KnowledgeTopics: CollectionConfig = {
 			"_status",
 			"updatedAt",
 		],
-		group: "База знаний",
+		group: "Knowledge Base",
 		description:
 			"Материалы базы знаний. Черновики не видны на сайте, не попадают в поиск и не индексируются.",
 	},

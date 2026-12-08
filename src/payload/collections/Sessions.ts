@@ -20,7 +20,7 @@ export const Sessions: CollectionConfig = {
 	slug: "sessions",
 
 	admin: {
-		group: "Пользователи",
+		group: "Users",
 		useAsTitle: "id",
 		defaultColumns: ["user", "ip", "createdAt", "lastActiveAt", "revoked"],
 		description: "Активные и завершённые сессии пользователей",

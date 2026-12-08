@@ -12,7 +12,7 @@ export const Companies: CollectionConfig = {
 	admin: {
 		useAsTitle: "companyName",
 		defaultColumns: ["companyName", "taxNumber", "contactPerson", "createdAt"],
-		group: "Клиенты",
+		group: "Customers",
 	},
 
 	access: {

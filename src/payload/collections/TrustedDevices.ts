@@ -40,7 +40,7 @@ export const TrustedDevices: CollectionConfig = {
 	slug: "trusted-devices",
 
 	admin: {
-		group: "Пользователи",
+		group: "Users",
 		useAsTitle: "deviceLabel",
 		defaultColumns: ["user", "deviceLabel", "lastIp", "lastUsedAt", "revoked"],
 		description:

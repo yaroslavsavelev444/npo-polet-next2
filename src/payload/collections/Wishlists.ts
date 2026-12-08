@@ -10,7 +10,7 @@ export const Wishlists: CollectionConfig = {
 	admin: {
 		useAsTitle: "user",
 		defaultColumns: ["user", "updatedAt"],
-		group: "Магазин",
+		group: "Store",
 	},
 
 	access: {

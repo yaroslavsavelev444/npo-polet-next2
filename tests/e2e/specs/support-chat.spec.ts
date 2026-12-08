@@ -110,18 +110,22 @@ test("переписка покупателя и менеджера: сообщ�
 
 	await widget.getByRole("checkbox").check();
 	await widget.getByRole("button", { name: "Отправить" }).click();
-	await expect(
-		widget.getByText("Здравствуйте! Есть ли сертификаты на сеткомёт?"),
-	).toBeVisible();
 	// Тот же кэш настроек: диалог грузится через Next, а сокет шлюз пускает
 	// только когда сам увидит пилотную группу — до тех пор сообщение ждёт
 	// переподключения (на чистой базе CI шлюз стартует раньше сида).
+	// Подтверждённое сообщение может появиться раньше, чем исчезнет локальная копия.
 	await expect(widget.getByText("отправляется…")).toHaveCount(0, {
 		timeout: 45_000,
 	});
 	await expect(widget.getByRole("button", { name: "Повторить" })).toHaveCount(
 		0,
 	);
+	const sentMessage = widget.getByText(
+		"Здравствуйте! Есть ли сертификаты на сеткомёт?",
+		{ exact: true },
+	);
+	await expect(sentMessage).toHaveCount(1);
+	await expect(sentMessage).toBeVisible();
 
 	// ── Менеджер видит диалог ─────────────────────────────────────────────────
 	await manager.goto("/admin/support");

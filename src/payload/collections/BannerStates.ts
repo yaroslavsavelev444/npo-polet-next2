@@ -34,13 +34,10 @@ import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 
 export const BannerStates: CollectionConfig = {
 	slug: "banner-states",
-	labels: {
-		singular: "Состояние баннера",
-		plural: "Состояния баннеров",
-	},
+	labels: { singular: "Banner State", plural: "Banner States" },
 
 	admin: {
-		group: "Система",
+		group: "System",
 		useAsTitle: "id",
 		defaultColumns: [
 			"banner",

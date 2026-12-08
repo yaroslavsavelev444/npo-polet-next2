@@ -7,7 +7,7 @@ export const UserConsents: CollectionConfig = {
 	slug: "user-consents",
 
 	admin: {
-		group: "Пользователи",
+		group: "Users",
 		useAsTitle: "consentSlug",
 		defaultColumns: ["user", "consentSlug", "version", "acceptedAt"],
 		description: "Журнал принятых пользователями соглашений",

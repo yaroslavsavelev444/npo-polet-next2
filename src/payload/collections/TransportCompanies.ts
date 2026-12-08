@@ -7,7 +7,7 @@ const TransportCompanies: CollectionConfig = {
 	slug: "transport-companies",
 	admin: {
 		useAsTitle: "name",
-		group: "Доставка",
+		group: "Shipping",
 		defaultColumns: ["name", "isActive", "phone"],
 	},
 	access: {

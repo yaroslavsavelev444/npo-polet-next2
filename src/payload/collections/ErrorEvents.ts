@@ -78,10 +78,10 @@ const rawFields: Field[] = [
 
 export const ErrorEvents: CollectionConfig = {
 	slug: "error-events",
-	labels: { singular: "Ошибка", plural: "Журнал ошибок" },
+	labels: { singular: "Error", plural: "Error Log" },
 
 	admin: {
-		group: "Система",
+		group: "System",
 		useAsTitle: "errorName",
 		defaultColumns: [
 			"occurredAt",

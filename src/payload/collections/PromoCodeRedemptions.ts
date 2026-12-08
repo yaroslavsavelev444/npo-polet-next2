@@ -29,8 +29,8 @@ export const PromoRedemptionStatus = {
 export const PromoCodeRedemptions: CollectionConfig = {
 	slug: "promo-code-redemptions",
 	labels: {
-		singular: "Активация промокода",
-		plural: "Активации промокодов",
+		singular: "Promo Code Redemption",
+		plural: "Promo Code Redemptions",
 	},
 	admin: {
 		useAsTitle: "code",

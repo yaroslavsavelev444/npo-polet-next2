@@ -20,7 +20,7 @@ export const Carts: CollectionConfig = {
 	admin: {
 		useAsTitle: "id",
 		defaultColumns: ["user", "updatedAt"],
-		group: "Магазин",
+		group: "Store",
 		description: "Корзины пользователей (одна корзина на пользователя)",
 	},
 

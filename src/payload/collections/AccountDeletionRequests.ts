@@ -12,7 +12,7 @@ import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 export const AccountDeletionRequests: CollectionConfig = {
 	slug: "account-deletion-requests",
 	admin: {
-		group: "Система",
+		group: "System",
 		useAsTitle: "subjectReference",
 		defaultColumns: ["status", "scheduledFor", "requestedAt", "executedAt"],
 		description:

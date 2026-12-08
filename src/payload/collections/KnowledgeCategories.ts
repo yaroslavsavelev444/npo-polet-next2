@@ -16,12 +16,15 @@ import { generateSlug } from "../utils/generateSlug.ts";
  */
 export const KnowledgeCategories: CollectionConfig = {
 	slug: "knowledge-categories",
-	labels: { singular: "Раздел базы знаний", plural: "Разделы базы знаний" },
+	labels: {
+		singular: "Knowledge Base Category",
+		plural: "Knowledge Base Categories",
+	},
 
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "slug", "order", "isActive", "updatedAt"],
-		group: "База знаний",
+		group: "Knowledge Base",
 		description:
 			"Верхний уровень базы знаний. Внутри раздела статьи можно дополнительно сгруппировать по секциям.",
 	},

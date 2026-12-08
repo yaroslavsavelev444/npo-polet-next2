@@ -30,10 +30,7 @@ export const PromoDiscountTypeValue = {
  */
 export const PromoCodes: CollectionConfig = {
 	slug: "promo-codes",
-	labels: {
-		singular: "Промокод",
-		plural: "Промокоды",
-	},
+	labels: { singular: "Promo Code", plural: "Promo Codes" },
 	admin: {
 		useAsTitle: "code",
 		group: "E-Commerce",
