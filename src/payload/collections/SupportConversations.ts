@@ -266,7 +266,7 @@ export const SupportConversations: CollectionConfig = {
 			admin: {
 				position: "sidebar",
 				readOnly: true,
-				description: "Slug соглашения, принятого при старте переписки.",
+				description: "Адрес соглашения, принятого при старте переписки.",
 			},
 		},
 		{

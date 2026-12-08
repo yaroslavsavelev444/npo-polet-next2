@@ -107,7 +107,7 @@ export const Consents: CollectionConfig = {
 			required: true,
 			unique: true,
 			index: true,
-			label: "Slug (идентификатор)",
+			label: "Адрес в ссылке",
 			admin: {
 				position: "sidebar",
 				description: "Только латиница, цифры, _ и -",

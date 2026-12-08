@@ -104,7 +104,7 @@ export const csatSchema = z.object({
 // ─── Персонал ───────────────────────────────────────────────────────────────
 
 export const staffListSchema = z.object({
-	tab: z.enum(["mine", "queue", "open", "snoozed", "resolved"]),
+	tab: z.enum(["mine", "queue", "open", "unread", "snoozed", "resolved"]),
 	/** Курсор: lastMessageAt последней строки предыдущей страницы. */
 	before: z.iso.datetime().optional(),
 	limit: z.number().int().min(1).max(100).default(50),

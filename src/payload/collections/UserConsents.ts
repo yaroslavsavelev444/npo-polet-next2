@@ -51,7 +51,7 @@ export const UserConsents: CollectionConfig = {
 			type: "text",
 			required: true,
 			index: true,
-			label: "Slug согласия",
+			label: "Адрес согласия в ссылке",
 			admin: { readOnly: true },
 		},
 		{

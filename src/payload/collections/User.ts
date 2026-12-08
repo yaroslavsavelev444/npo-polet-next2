@@ -209,7 +209,7 @@ export const Users: CollectionConfig = {
 			name: "emailVerified",
 			type: "checkbox",
 			defaultValue: false,
-			label: "Email подтверждён",
+			label: "Почта подтверждена",
 			admin: { position: "sidebar", readOnly: true },
 			access: { create: staffOnlyField, update: staffOnlyField },
 		},

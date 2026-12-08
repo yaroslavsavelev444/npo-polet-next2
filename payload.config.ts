@@ -67,10 +67,12 @@ export default buildConfig({
 	},
 	admin: {
 		user: Admins.slug,
-		// Чат поддержки: консоль менеджеров и пункт меню со счётчиком
-		// (src/modules/support-chat/admin). Пути — строками: компоненты грузит
-		// админка через importMap, в граф импортов конфигурации они не входят.
+		// Админка загружает компоненты через importMap, чтобы не добавлять
+		// React-компоненты в серверный граф конфигурации.
 		components: {
+			providers: [
+				"@/modules/manager-work/admin/ManagerWorkProvider#ManagerWorkProvider",
+			],
 			views: {
 				support: {
 					Component:
@@ -95,8 +97,8 @@ export default buildConfig({
 					meta: { title: "Аналитика заказов" },
 				},
 			},
-			afterNavLinks: [
-				"@/modules/support-chat/admin/SupportNavLink#SupportNavLink",
+			beforeNavLinks: [
+				"@/modules/manager-work/admin/ManagerNavigation#ManagerNavigation",
 			],
 		},
 	},

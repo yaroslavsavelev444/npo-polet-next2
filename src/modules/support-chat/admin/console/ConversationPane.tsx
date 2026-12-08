@@ -8,6 +8,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useVisibleChatRead } from "@/modules/manager-work/admin/useVisibleChatRead";
 import { SUPPORT_TOPICS } from "../../lib/constants";
 import { CLIENT_EVENTS, type StaffConversationDTO } from "../../lib/events";
 import { Composer } from "./Composer";
@@ -110,24 +111,14 @@ export function ConversationPane({
 		stickToBottom.current = true;
 	}, [conversation.id]);
 
-	// Отметка прочтения — когда вкладка на виду.
-	useEffect(() => {
-		const markRead = () => {
-			if (document.hidden) return;
-			const last = messages.at(-1)?.seq ?? 0;
-			if (last > conversation.staffLastReadSeq) {
-				void api
-					.request(CLIENT_EVENTS.conversationRead, {
-						conversationId: conversation.id,
-						seq: last,
-					})
-					.catch(() => {});
-			}
-		};
-		markRead();
-		document.addEventListener("visibilitychange", markRead);
-		return () => document.removeEventListener("visibilitychange", markRead);
-	}, [api, conversation.id, conversation.staffLastReadSeq, messages]);
+	useVisibleChatRead({
+		feedRef,
+		adminId: me.adminId,
+		conversationId: conversation.id,
+		latestSeq: messages.at(-1)?.seq ?? 0,
+		teamReadSeq: conversation.staffLastReadSeq,
+		request: api.request,
+	});
 
 	async function act(event: string, data: Record<string, unknown> = {}) {
 		setBusy(true);

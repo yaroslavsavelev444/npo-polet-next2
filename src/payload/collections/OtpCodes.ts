@@ -38,7 +38,7 @@ export const OtpCodes: CollectionConfig = {
 			index: true,
 			label: "Тип",
 			options: [
-				{ label: "Email верификация", value: "email_verify" },
+				{ label: "Подтверждение почты", value: "email_verify" },
 				{ label: "Подтверждение входа", value: "login_2fa" },
 				{ label: "Привязка Яндекс ID", value: "link_oauth" },
 				{ label: "Удаление аккаунта", value: "account_delete" },

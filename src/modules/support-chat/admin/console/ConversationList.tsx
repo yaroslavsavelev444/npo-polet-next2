@@ -5,12 +5,13 @@ import { SUPPORT_TOPICS } from "../../lib/constants";
 import type { StaffConversationDTO } from "../../lib/events";
 import styles from "./console.module.css";
 import { shortTime, waitingFor, waitingMinutes } from "./format";
-import { compareForTab, isUnreadForStaff, type StaffTab } from "./state";
+import { compareForTab, type StaffTab } from "./state";
 
 const TABS: { value: StaffTab; label: string }[] = [
 	{ value: "mine", label: "Мои" },
 	{ value: "queue", label: "Очередь" },
 	{ value: "open", label: "Все открытые" },
+	{ value: "unread", label: "Непрочитанные" },
 	{ value: "snoozed", label: "Отложенные" },
 	{ value: "resolved", label: "Закрытые" },
 ];
@@ -27,6 +28,7 @@ export function ConversationList({
 	tab,
 	conversations,
 	selectedId,
+	unreadIds,
 	typing,
 	slaMinutes,
 	onTab,
@@ -35,6 +37,7 @@ export function ConversationList({
 	tab: StaffTab;
 	conversations: StaffConversationDTO[];
 	selectedId: number | null;
+	unreadIds?: Set<number>;
 	typing: Record<number, number>;
 	slaMinutes: number;
 	onTab: (tab: StaffTab) => void;
@@ -90,7 +93,7 @@ export function ConversationList({
 			<ul className={styles.listItems}>
 				{visible.length === 0 && <li className={styles.empty}>Здесь пусто</li>}
 				{visible.map((c) => {
-					const unread = isUnreadForStaff(c);
+					const unread = unreadIds?.has(c.id);
 					const waiting = waitingFor(c.awaitingReplySince, now);
 					const overdue =
 						waitingMinutes(c.awaitingReplySince, now) > slaMinutes;

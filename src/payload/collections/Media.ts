@@ -44,7 +44,7 @@ export const Media: CollectionConfig = {
 		{
 			name: "alt",
 			type: "text",
-			label: "Alt-текст (SEO)",
+			label: "Описание изображения (SEO)",
 		},
 		{
 			name: "caption",
@@ -67,7 +67,7 @@ export const Media: CollectionConfig = {
 				{ label: "Лицензия", value: "license" },
 				{ label: "Паспорт", value: "passport" },
 				{ label: "Изображение товара", value: "product" },
-				{ label: "Hero-фон", value: "hero" },
+				{ label: "Фон первого экрана", value: "hero" },
 				{ label: "Другое", value: "other" },
 			],
 			defaultValue: "product",
