@@ -98,7 +98,9 @@ test("рабочее меню показывает личное непрочит
 
 		await colleague.goto("/admin/collections/feedbacks");
 		await expect(colleague.locator("aside.nav--nav-hydrated")).toBeAttached();
-		await colleague.locator('button.nav-toggler[tabindex="0"]').click();
+		await colleague
+			.locator("button.app-header__mobile-nav-toggler")
+			.click({ timeout: 10_000 });
 		await expect(
 			colleague.getByRole("link", {
 				name: "Обратная связь, непрочитанных записей: 1",
