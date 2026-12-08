@@ -24,7 +24,7 @@ export const Feedbacks: CollectionConfig = {
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "type", "status", "userEmail", "createdAt"],
-		group: "Поддержка",
+		group: "Support",
 		description: "Обращения пользователей: баги, предложения, вопросы",
 	},
 

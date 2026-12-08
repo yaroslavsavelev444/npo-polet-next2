@@ -41,13 +41,10 @@ import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 
 export const BannerEvents: CollectionConfig = {
 	slug: "banner-events",
-	labels: {
-		singular: "Событие баннера",
-		plural: "События баннеров",
-	},
+	labels: { singular: "Banner Event", plural: "Banner Events" },
 
 	admin: {
-		group: "Система",
+		group: "System",
 		useAsTitle: "id",
 		defaultColumns: ["banner", "user", "kind", "at", "closeMethod"],
 		description:

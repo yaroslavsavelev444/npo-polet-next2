@@ -28,7 +28,7 @@ export const Faq: CollectionConfig = {
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "order", "isActive", "updatedAt"],
-		group: "Контент",
+		group: "Content",
 		description: "Часто задаваемые вопросы, сгруппированные по темам",
 	},
 

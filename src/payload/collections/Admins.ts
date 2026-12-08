@@ -7,7 +7,7 @@ export const Admins: CollectionConfig = {
 
 	admin: {
 		useAsTitle: "email",
-		group: "Система",
+		group: "System",
 		description: "Учётные записи персонала. НЕ связано с покупателями (users).",
 	},
 

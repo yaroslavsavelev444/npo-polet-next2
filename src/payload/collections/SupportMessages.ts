@@ -42,15 +42,12 @@ const readOwnVisibleOrStaff: Access = ({ req }) => {
  */
 export const SupportMessages: CollectionConfig = {
 	slug: "support-messages",
-	labels: {
-		singular: "Сообщение поддержки",
-		plural: "Сообщения поддержки",
-	},
+	labels: { singular: "Support Message", plural: "Support Messages" },
 
 	admin: {
 		useAsTitle: "id",
 		defaultColumns: ["conversation", "seq", "authorType", "kind", "createdAt"],
-		group: "Поддержка",
+		group: "Support",
 		hidden: true,
 	},
 

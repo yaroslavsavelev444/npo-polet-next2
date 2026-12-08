@@ -511,12 +511,12 @@ function describeVisibility(doc: Record<string, unknown>): string {
 
 export const Banners: CollectionConfig = {
 	slug: "banners",
-	labels: { singular: "Баннер", plural: "Баннеры" },
+	labels: { singular: "Banner", plural: "Banners" },
 
 	admin: {
 		useAsTitle: "name",
 		defaultColumns: ["name", "status", "visibility", "importance", "priority"],
-		group: "Контент",
+		group: "Content",
 		description: `Модальные окна для авторизованных покупателей. Новый баннер становится виден не раньше чем через ${BANNER_PUBLISH_DELAY_MINUTES} минут после публикации — это время на проверку текста и ссылок.`,
 	},
 

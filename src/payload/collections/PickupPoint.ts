@@ -7,7 +7,7 @@ const PickupPoints: CollectionConfig = {
 	slug: "pickup-points",
 	admin: {
 		useAsTitle: "name",
-		group: "Доставка",
+		group: "Shipping",
 		defaultColumns: ["name", "city", "isActive"],
 	},
 	access: {

@@ -51,15 +51,12 @@ const readOwnOrStaff: Access = ({ req }) => {
  */
 export const SupportAttachments: CollectionConfig = {
 	slug: "support-attachments",
-	labels: {
-		singular: "Вложение поддержки",
-		plural: "Вложения поддержки",
-	},
+	labels: { singular: "Support Attachment", plural: "Support Attachments" },
 
 	admin: {
 		useAsTitle: "id",
 		defaultColumns: ["id", "conversation", "mimeType", "filesize", "createdAt"],
-		group: "Поддержка",
+		group: "Support",
 		hidden: true,
 	},
 

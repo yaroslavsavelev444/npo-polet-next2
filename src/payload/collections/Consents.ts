@@ -74,7 +74,7 @@ export const Consents: CollectionConfig = {
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "slug", "version", "isActive", "isRequired"],
-		group: "Контент",
+		group: "Content",
 		description:
 			"Согласия пользователей (политика конфиденциальности, оферта и т.д.)",
 	},

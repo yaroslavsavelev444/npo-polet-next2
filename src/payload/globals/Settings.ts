@@ -7,7 +7,7 @@ import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
 
 export const Settings: GlobalConfig = {
 	slug: "settings",
-	label: "Настройки сайта",
+	label: "Site Settings",
 	access: {
 		read: () => true,
 		// Раньше проверялась только req.user.role без учёта коллекции — этому

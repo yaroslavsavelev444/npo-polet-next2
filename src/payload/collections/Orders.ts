@@ -309,7 +309,7 @@ export const Orders: CollectionConfig = {
 			"pricing",
 			"createdAt",
 		],
-		group: "Магазин",
+		group: "Store",
 		// Кнопка «Аналитика заказов» — единственный вход на /admin/orders/analytics.
 		components: {
 			beforeListTable: [

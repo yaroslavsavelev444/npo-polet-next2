@@ -27,7 +27,7 @@ export const UserIdentities: CollectionConfig = {
 	slug: "user-identities",
 
 	admin: {
-		group: "Пользователи",
+		group: "Users",
 		useAsTitle: "emailAtLink",
 		defaultColumns: [
 			"user",

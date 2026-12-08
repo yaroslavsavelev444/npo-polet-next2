@@ -8,7 +8,7 @@ export const ContentBlocks: CollectionConfig = {
 	slug: "content-blocks",
 	admin: {
 		useAsTitle: "title",
-		group: "Контент",
+		group: "Content",
 		defaultColumns: ["title", "variant", "position", "isActive", "updatedAt"],
 		// Скрываем системные поля от редактирования в админке
 		listSearchableFields: ["title", "subtitle"],

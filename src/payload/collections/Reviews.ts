@@ -32,7 +32,7 @@ export const ProductReviews: CollectionConfig = {
 
 	admin: {
 		useAsTitle: "title",
-		group: "Магазин",
+		group: "Store",
 		defaultColumns: ["product", "user", "rating", "status", "createdAt"],
 	},
 

@@ -20,13 +20,10 @@ import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
  */
 export const CatalogFacets: CollectionConfig = {
 	slug: "catalog-facets",
-	labels: {
-		singular: "Фильтр каталога",
-		plural: "Фильтры каталога",
-	},
+	labels: { singular: "Catalog Filter", plural: "Catalog Filters" },
 	admin: {
 		useAsTitle: "label",
-		group: "Магазин",
+		group: "Store",
 		defaultColumns: ["label", "category", "display", "order"],
 		description:
 			"Фильтры раздела строятся из характеристик товаров автоматически. " +

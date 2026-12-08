@@ -38,15 +38,12 @@ import { ownedByUserOrStaff } from "../access/ownership.ts";
  */
 export const RestockSubscriptions: CollectionConfig = {
 	slug: "restock-subscriptions",
-	labels: {
-		singular: "Ожидание поступления",
-		plural: "Ожидают поступления",
-	},
+	labels: { singular: "Restock Subscription", plural: "Restock Subscriptions" },
 
 	admin: {
 		useAsTitle: "id",
 		defaultColumns: ["product", "user", "createdAt"],
-		group: "Магазин",
+		group: "Store",
 		description:
 			"Покупатели, которые попросили сообщить о поступлении товара. " +
 			"Запись удаляется, когда покупатель получил уведомление.",

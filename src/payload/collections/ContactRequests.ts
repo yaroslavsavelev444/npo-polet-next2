@@ -64,7 +64,7 @@ function topicOf(siblingData: unknown): string | undefined {
 
 export const ContactRequests: CollectionConfig = {
 	slug: "contact-requests",
-	labels: { singular: "Обращение", plural: "Обращения" },
+	labels: { singular: "Contact Request", plural: "Contact Requests" },
 
 	admin: {
 		useAsTitle: "name",
@@ -77,7 +77,7 @@ export const ContactRequests: CollectionConfig = {
 			"status",
 			"createdAt",
 		],
-		group: "Поддержка",
+		group: "Support",
 		description:
 			"Сообщения со страницы «Контакты», заявки со страницы «3D-печать» и заявки на недоступные товары",
 	},

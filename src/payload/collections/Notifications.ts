@@ -7,7 +7,7 @@ export const Notifications: CollectionConfig = {
 
 	admin: {
 		useAsTitle: "title",
-		group: "Система",
+		group: "System",
 		defaultColumns: [
 			"title",
 			"user",

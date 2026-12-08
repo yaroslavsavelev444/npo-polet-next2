@@ -8,7 +8,7 @@ export const CheckoutPreferences: CollectionConfig = {
 
 	admin: {
 		useAsTitle: "user",
-		group: "Магазин",
+		group: "Store",
 		description:
 			"Сохранённые получатель/адрес для автозаполнения оформления заказа",
 	},

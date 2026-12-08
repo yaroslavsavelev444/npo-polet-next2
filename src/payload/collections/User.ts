@@ -78,7 +78,7 @@ export const Users: CollectionConfig = {
 	admin: {
 		useAsTitle: "email",
 		defaultColumns: ["email", "name", "role", "status", "lastLoginAt"],
-		group: "Пользователи",
+		group: "Users",
 	},
 
 	access: {
