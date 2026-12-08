@@ -10,6 +10,7 @@ import { generateSlug } from "../utils/generateSlug.ts";
 
 export const Products: CollectionConfig = {
 	slug: "products",
+	labels: { singular: "Товар", plural: "Товары" },
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "category", "priceForIndividual", "status"],
@@ -43,12 +44,14 @@ export const Products: CollectionConfig = {
 				{
 					name: "title",
 					type: "text",
+					label: "Заголовок",
 					required: true,
 					localized: true,
 				},
 				{
 					name: "slug",
 					type: "text",
+					label: "Адрес в ссылке",
 					unique: true,
 					index: true,
 					hooks: {
@@ -72,19 +75,28 @@ export const Products: CollectionConfig = {
 							"301-редиректом на текущий — снимать это поле нельзя, иначе " +
 							"проиндексированная страница отдаст 404.",
 					},
-					fields: [{ name: "slug", type: "text", required: true }],
+					fields: [
+						{
+							label: "Адрес в ссылке",
+							name: "slug",
+							type: "text",
+							required: true,
+						},
+					],
 				},
 			],
 		},
 		{
 			name: "description",
 			type: "textarea",
+			label: "Описание",
 			required: true,
 			localized: true,
 		},
 		{
 			name: "category",
 			type: "relationship",
+			label: "Категория",
 			relationTo: "categories",
 			required: true,
 		},
@@ -119,11 +131,13 @@ export const Products: CollectionConfig = {
 						{
 							name: "isActive",
 							type: "checkbox",
+							label: "Активен",
 							defaultValue: false,
 						},
 						{
 							name: "type",
 							type: "select",
+							label: "Тип",
 							options: [
 								{ label: "Процент", value: "percentage" },
 								{ label: "Фиксированная сумма", value: "fixed" },
@@ -139,14 +153,17 @@ export const Products: CollectionConfig = {
 						{
 							name: "validFrom",
 							type: "date",
+							label: "Действует с",
 						},
 						{
 							name: "validUntil",
 							type: "date",
+							label: "Действует до",
 						},
 						{
 							name: "minQuantity",
 							type: "number",
+							label: "Минимальное количество",
 							defaultValue: 1,
 							min: 1,
 						},
@@ -164,6 +181,7 @@ export const Products: CollectionConfig = {
 				{
 					name: "status",
 					type: "select",
+					label: "Статус",
 					options: [
 						{ label: "Доступен", value: "available" },
 						{ label: "Предзаказ", value: "preorder" },
@@ -179,6 +197,7 @@ export const Products: CollectionConfig = {
 				{
 					name: "minOrderQuantity",
 					type: "number",
+					label: "Минимальное количество в заказе",
 					defaultValue: 1,
 					min: 1,
 					max: 1000,
@@ -186,6 +205,7 @@ export const Products: CollectionConfig = {
 				{
 					name: "maxOrderQuantity",
 					type: "number",
+					label: "Максимальное количество в заказе",
 					min: 1,
 					max: 10000,
 					// `!= null` (а не `!== undefined`) — принципиально: поле
@@ -215,6 +235,7 @@ export const Products: CollectionConfig = {
 				{
 					name: "isVisible",
 					type: "checkbox",
+					label: "Показывать на сайте",
 					defaultValue: true,
 					admin: {
 						position: "sidebar",
@@ -223,6 +244,7 @@ export const Products: CollectionConfig = {
 				{
 					name: "showOnMainPage",
 					type: "checkbox",
+					label: "Показывать на главной",
 					defaultValue: false,
 					admin: {
 						position: "sidebar",
@@ -240,6 +262,7 @@ export const Products: CollectionConfig = {
 				{
 					name: "type",
 					type: "select",
+					label: "Тип",
 					options: [
 						{ label: "Файл", value: "file" },
 						{ label: "Ссылка", value: "link" },
@@ -289,11 +312,16 @@ export const Products: CollectionConfig = {
 			type: "array",
 			label: "Характеристики",
 			fields: [
-				{ name: "name", type: "text", required: true },
-				{ name: "value", type: "text", required: true },
-				{ name: "unit", type: "text" },
-				{ name: "group", type: "text" },
-				{ name: "isVisible", type: "checkbox", defaultValue: true },
+				{ label: "Название", name: "name", type: "text", required: true },
+				{ label: "Значение", name: "value", type: "text", required: true },
+				{ label: "Единица измерения", name: "unit", type: "text" },
+				{ label: "Группа", name: "group", type: "text" },
+				{
+					label: "Показывать на сайте",
+					name: "isVisible",
+					type: "checkbox",
+					defaultValue: true,
+				},
 				// Ключи для фасетов каталога — вычисляются хуком
 				// normalizeProductForCatalog, в админке не показываются.
 				{ name: "nameKey", type: "text", admin: { hidden: true } },
@@ -374,6 +402,7 @@ export const Products: CollectionConfig = {
 					name: "manufacturer",
 
 					type: "text",
+					label: "Производитель",
 				},
 				{
 					// Нормализованный производитель для фасета каталога — см.
@@ -417,17 +446,20 @@ export const Products: CollectionConfig = {
 				{
 					name: "metaTitle",
 					type: "text",
+					label: "Метазаголовок",
 					localized: true,
 				},
 				{
 					name: "metaDescription",
 					type: "textarea",
+					label: "Метаописание",
 					localized: true,
 				},
 				{
 					name: "keywords",
 					type: "array",
-					fields: [{ name: "keyword", type: "text" }],
+					label: "Ключевые слова",
+					fields: [{ label: "Ключевое слово", name: "keyword", type: "text" }],
 				},
 			],
 		},
@@ -444,11 +476,13 @@ export const Products: CollectionConfig = {
 				{
 					name: "viewsCount",
 					type: "number",
+					label: "Просмотры",
 					defaultValue: 0,
 				},
 				{
 					name: "purchasesCount",
 					type: "number",
+					label: "Покупки",
 					defaultValue: 0,
 				},
 				// Денормализованный агрегат одобренных отзывов — для сортировки

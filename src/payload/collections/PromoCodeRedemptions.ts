@@ -29,12 +29,12 @@ export const PromoRedemptionStatus = {
 export const PromoCodeRedemptions: CollectionConfig = {
 	slug: "promo-code-redemptions",
 	labels: {
-		singular: "Promo Code Redemption",
-		plural: "Promo Code Redemptions",
+		singular: "Активация промокода",
+		plural: "Активации промокодов",
 	},
 	admin: {
 		useAsTitle: "code",
-		group: "E-Commerce",
+		group: "Скидки и промокоды",
 		defaultColumns: [
 			"code",
 			"user",

@@ -1,6 +1,6 @@
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
-import { en } from "@payloadcms/translations/languages/en";
+import { ru } from "@payloadcms/translations/languages/ru";
 import path from "path";
 import { buildConfig } from "payload";
 import sharp from "sharp";
@@ -62,8 +62,8 @@ export default buildConfig({
 	// абсолютные ссылки на медиа в проде (см. NEXT_PUBLIC_APP_URL в .env.production).
 	serverURL: env.NEXT_PUBLIC_APP_URL,
 	i18n: {
-		supportedLanguages: { en },
-		fallbackLanguage: "en",
+		supportedLanguages: { ru },
+		fallbackLanguage: "ru",
 	},
 	admin: {
 		user: Admins.slug,
@@ -77,7 +77,7 @@ export default buildConfig({
 						"@/modules/support-chat/admin/SupportConsoleView#SupportConsoleView",
 					path: "/support",
 					exact: true,
-					meta: { title: "Support Chat" },
+					meta: { title: "Чат поддержки" },
 				},
 				supportReports: {
 					Component:

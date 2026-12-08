@@ -12,6 +12,7 @@ import type { Field } from "payload";
 export const legacyIdField: Field = {
 	name: "legacyId",
 	type: "text",
+	label: "Идентификатор в прежней системе",
 	unique: true,
 	index: true,
 	admin: {

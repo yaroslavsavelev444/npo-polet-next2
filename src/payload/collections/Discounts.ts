@@ -15,9 +15,10 @@ export type DiscountTypeType = (typeof DiscountType)[keyof typeof DiscountType];
 
 export const Discounts: CollectionConfig = {
 	slug: "discounts",
+	labels: { singular: "Скидка", plural: "Скидки" },
 	admin: {
 		useAsTitle: "name",
-		group: "E-Commerce",
+		group: "Скидки и промокоды",
 		defaultColumns: [
 			"name",
 			"type",
@@ -52,11 +53,12 @@ export const Discounts: CollectionConfig = {
 		afterDelete: [createRevalidateCacheHook("discounts")],
 	},
 	fields: [
-		{ name: "name", type: "text", required: true },
-		{ name: "description", type: "textarea" },
+		{ label: "Название", name: "name", type: "text", required: true },
+		{ label: "Описание", name: "description", type: "textarea" },
 		{
 			name: "type",
 			type: "select",
+			label: "Тип",
 			required: true,
 			defaultValue: DiscountType.PERCENTAGE,
 			options: [
@@ -65,35 +67,76 @@ export const Discounts: CollectionConfig = {
 				{ label: "По количеству", value: DiscountType.QUANTITY_BASED },
 			],
 		},
-		{ name: "discountPercent", type: "number", min: 0, max: 100 },
-		{ name: "fixedAmount", type: "number", min: 0 },
-		{ name: "minTotalQuantity", type: "number", min: 1 },
-		{ name: "minTotalAmount", type: "number", min: 0 },
-		{ name: "appliesToAllProducts", type: "checkbox", defaultValue: true },
+		{
+			label: "Скидка, %",
+			name: "discountPercent",
+			type: "number",
+			min: 0,
+			max: 100,
+		},
+		{
+			label: "Фиксированная сумма",
+			name: "fixedAmount",
+			type: "number",
+			min: 0,
+		},
+		{
+			label: "Минимальное количество товаров",
+			name: "minTotalQuantity",
+			type: "number",
+			min: 1,
+		},
+		{
+			label: "Минимальная сумма заказа",
+			name: "minTotalAmount",
+			type: "number",
+			min: 0,
+		},
+		{
+			label: "На все товары",
+			name: "appliesToAllProducts",
+			type: "checkbox",
+			defaultValue: true,
+		},
 		{
 			name: "applicableCategories",
 			type: "relationship",
+			label: "Категории со скидкой",
 			relationTo: "categories",
 			hasMany: true,
 		},
 		{
 			name: "applicableProducts",
 			type: "relationship",
+			label: "Товары со скидкой",
 			relationTo: "products",
 			hasMany: true,
 		},
-		{ name: "isActive", type: "checkbox", defaultValue: true, index: true },
-		{ name: "isUnlimited", type: "checkbox", defaultValue: false },
+		{
+			label: "Активен",
+			name: "isActive",
+			type: "checkbox",
+			defaultValue: true,
+			index: true,
+		},
+		{
+			label: "Бессрочно",
+			name: "isUnlimited",
+			type: "checkbox",
+			defaultValue: false,
+		},
 		{
 			name: "startAt",
 			type: "date",
+			label: "Начало действия",
 			required: true,
 			defaultValue: () => new Date().toISOString(),
 		},
-		{ name: "endAt", type: "date" },
+		{ label: "Окончание действия", name: "endAt", type: "date" },
 		{
 			name: "priority",
 			type: "number",
+			label: "Приоритет",
 			defaultValue: 1,
 			min: 1,
 			max: 10,
@@ -102,6 +145,7 @@ export const Discounts: CollectionConfig = {
 		{
 			name: "code",
 			type: "text",
+			label: "Код",
 			unique: true,
 			index: true,
 			hooks: {
@@ -113,30 +157,35 @@ export const Discounts: CollectionConfig = {
 		{
 			name: "totalUses",
 			type: "number",
+			label: "Количество применений",
 			defaultValue: 0,
 			admin: { readOnly: true },
 		},
 		{
 			name: "totalDiscountAmount",
 			type: "number",
+			label: "Общая сумма скидок",
 			defaultValue: 0,
 			admin: { readOnly: true },
 		},
 		{
 			name: "createdBy",
 			type: "relationship",
+			label: "Кто создал",
 			relationTo: "admins",
 			admin: { readOnly: true },
 		},
 		{
 			name: "updatedBy",
 			type: "relationship",
+			label: "Кто обновил",
 			relationTo: "admins",
 			admin: { readOnly: true },
 		},
 		{
 			name: "isCurrentlyActive",
 			type: "checkbox",
+			label: "Действует сейчас",
 			virtual: true,
 			admin: { readOnly: true },
 			hooks: {

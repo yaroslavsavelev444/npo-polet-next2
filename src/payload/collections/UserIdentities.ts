@@ -25,9 +25,10 @@ import { ownedByUserOrStaff } from "../access/ownership.ts";
  */
 export const UserIdentities: CollectionConfig = {
 	slug: "user-identities",
+	labels: { singular: "Привязка аккаунта", plural: "Привязки аккаунтов" },
 
 	admin: {
-		group: "Users",
+		group: "Пользователи",
 		useAsTitle: "emailAtLink",
 		defaultColumns: [
 			"user",

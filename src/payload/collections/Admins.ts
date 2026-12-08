@@ -4,10 +4,11 @@ import { SUPPORT_TOPICS } from "../../modules/support-chat/lib/constants.ts";
 
 export const Admins: CollectionConfig = {
 	slug: "admins",
+	labels: { singular: "Администратор", plural: "Администраторы" },
 
 	admin: {
 		useAsTitle: "email",
-		group: "System",
+		group: "Система",
 		description: "Учётные записи персонала. НЕ связано с покупателями (users).",
 	},
 
@@ -58,6 +59,7 @@ export const Admins: CollectionConfig = {
 		{
 			name: "role",
 			type: "select",
+			label: "Роль",
 			required: true,
 			defaultValue: "admin",
 			options: [

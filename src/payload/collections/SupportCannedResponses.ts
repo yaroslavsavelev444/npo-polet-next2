@@ -29,12 +29,15 @@ const readSharedOrOwn: Access = ({ req }) => {
  */
 export const SupportCannedResponses: CollectionConfig = {
 	slug: "support-canned-responses",
-	labels: { singular: "Canned Response", plural: "Canned Responses" },
+	labels: {
+		singular: "Заготовка ответа",
+		plural: "Заготовки ответов",
+	},
 
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "shortcut", "scope", "usageCount", "isActive"],
-		group: "Support",
+		group: "Поддержка",
 	},
 
 	access: {

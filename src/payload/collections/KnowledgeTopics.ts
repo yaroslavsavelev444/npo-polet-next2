@@ -27,10 +27,7 @@ import { generateSlug } from "../utils/generateSlug.ts";
  */
 export const KnowledgeTopics: CollectionConfig = {
 	slug: "knowledge-topics",
-	labels: {
-		singular: "Knowledge Base Article",
-		plural: "Knowledge Base Articles",
-	},
+	labels: { singular: "Статья базы знаний", plural: "Статьи базы знаний" },
 
 	admin: {
 		useAsTitle: "title",
@@ -42,7 +39,7 @@ export const KnowledgeTopics: CollectionConfig = {
 			"_status",
 			"updatedAt",
 		],
-		group: "Knowledge Base",
+		group: "База знаний",
 		description:
 			"Материалы базы знаний. Черновики не видны на сайте, не попадают в поиск и не индексируются.",
 	},
@@ -196,7 +193,7 @@ export const KnowledgeTopics: CollectionConfig = {
 								description:
 									"Участвуют в поиске. На отдельные страницы тегов не ведут.",
 							},
-							fields: [{ name: "tag", type: "text" }],
+							fields: [{ label: "Метка", name: "tag", type: "text" }],
 						},
 					],
 				},
@@ -213,7 +210,7 @@ export const KnowledgeTopics: CollectionConfig = {
 								{
 									name: "metaTitle",
 									type: "text",
-									label: "Meta Title",
+									label: "Метазаголовок",
 									admin: {
 										description: "Если пусто — берётся заголовок статьи.",
 									},
@@ -221,7 +218,7 @@ export const KnowledgeTopics: CollectionConfig = {
 								{
 									name: "metaDescription",
 									type: "textarea",
-									label: "Meta Description",
+									label: "Метаописание",
 									admin: {
 										description: "Если пусто — берётся краткое описание.",
 									},
@@ -268,7 +265,7 @@ export const KnowledgeTopics: CollectionConfig = {
 				description: "Ведут на текущий адрес 301-редиректом.",
 				condition: (data) => Boolean(data?.previousSlugs?.length),
 			},
-			fields: [{ name: "slug", type: "text" }],
+			fields: [{ label: "Адрес в ссылке", name: "slug", type: "text" }],
 		},
 		{
 			name: "position",

@@ -21,9 +21,9 @@ const validateTime = (value: string | null | undefined) =>
  */
 export const SupportSettings: GlobalConfig = {
 	slug: "support-settings",
-	label: "Support Chat Settings",
+	label: "Настройки чата поддержки",
 	admin: {
-		group: "Support",
+		group: "Поддержка",
 	},
 	access: {
 		read: isAdminOrSuperAdmin,

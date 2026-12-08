@@ -13,7 +13,7 @@ interface Summary {
 const POLL_MS = 30_000;
 
 /**
- * Пункт Support Chat в меню админки со счётчиком ждущих ответа.
+ * Пункт «Чат поддержки» в меню админки со счётчиком ждущих ответа.
  *
  * Опрос раз в 30 секунд, а не сокет: меню есть на каждой странице админки, а
  * «на месте» менеджер считается только с открытой консолью (иначе
@@ -59,11 +59,11 @@ export function SupportNavLink() {
 			className={`nav__link ${styles.navLink} ${active ? styles.navLinkActive : ""}`}
 			aria-current={active ? "page" : undefined}
 		>
-			<span className="nav__link-label">Support Chat</span>
+			<span className="nav__link-label">Чат поддержки</span>
 			{waiting > 0 && (
 				<span
 					className={styles.navBadge}
-					title={`In queue: ${summary?.queue ?? 0}, awaiting your reply: ${summary?.mineAwaiting ?? 0}`}
+					title={`В очереди: ${summary?.queue ?? 0}, ждут вашего ответа: ${summary?.mineAwaiting ?? 0}`}
 				>
 					{waiting}
 				</span>

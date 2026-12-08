@@ -6,9 +6,10 @@ import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
 
 export const ContentBlocks: CollectionConfig = {
 	slug: "content-blocks",
+	labels: { singular: "Блок контента", plural: "Блоки контента" },
 	admin: {
 		useAsTitle: "title",
-		group: "Content",
+		group: "Контент",
 		defaultColumns: ["title", "variant", "position", "isActive", "updatedAt"],
 		// Скрываем системные поля от редактирования в админке
 		listSearchableFields: ["title", "subtitle"],
@@ -63,18 +64,21 @@ export const ContentBlocks: CollectionConfig = {
 		{
 			name: "title",
 			type: "text",
+			label: "Заголовок",
 			required: true,
 			maxLength: 200,
 		},
 		{
 			name: "subtitle",
 			type: "text",
+			label: "Подзаголовок",
 			required: true,
 			maxLength: 500,
 		},
 		{
 			name: "image",
 			type: "relationship",
+			label: "Изображение",
 			relationTo: "media",
 		},
 
@@ -82,6 +86,7 @@ export const ContentBlocks: CollectionConfig = {
 		{
 			name: "variant",
 			type: "select",
+			label: "Вариант",
 			required: true,
 			defaultValue: "default",
 			options: [
@@ -100,15 +105,18 @@ export const ContentBlocks: CollectionConfig = {
 		{
 			name: "button",
 			type: "group",
+			label: "Кнопка",
 			fields: [
 				{
 					name: "text",
 					type: "text",
+					label: "Текст",
 					maxLength: 50,
 				},
 				{
 					name: "action",
 					type: "text",
+					label: "Действие",
 					validate: (value: string | null | undefined) => {
 						if (!value) return true;
 						const isValid =
@@ -120,10 +128,11 @@ export const ContentBlocks: CollectionConfig = {
 				{
 					name: "style",
 					type: "select",
+					label: "Оформление",
 					options: [
-						{ label: "Primary", value: "primary" },
-						{ label: "Secondary", value: "secondary" },
-						{ label: "Outline", value: "outline" },
+						{ label: "Основная", value: "primary" },
+						{ label: "Дополнительная", value: "secondary" },
+						{ label: "Контурная", value: "outline" },
 					],
 				},
 			],
@@ -132,12 +141,14 @@ export const ContentBlocks: CollectionConfig = {
 		{
 			name: "description",
 			type: "textarea",
+			label: "Описание",
 			maxLength: 2000,
 		},
 
 		{
 			name: "position",
 			type: "number",
+			label: "Позиция",
 			defaultValue: 0,
 			min: 0,
 			index: true,
@@ -145,6 +156,7 @@ export const ContentBlocks: CollectionConfig = {
 		{
 			name: "isActive",
 			type: "checkbox",
+			label: "Активен",
 			defaultValue: true,
 			index: true,
 		},
@@ -152,10 +164,12 @@ export const ContentBlocks: CollectionConfig = {
 		{
 			name: "tags",
 			type: "array",
+			label: "Метки",
 			fields: [
 				{
 					name: "tag",
 					type: "text",
+					label: "Метка",
 				},
 			],
 		},
@@ -163,18 +177,21 @@ export const ContentBlocks: CollectionConfig = {
 		{
 			name: "metadata",
 			type: "json",
+			label: "Метаданные",
 		},
 
 		// Системные поля — скрыты в админке
 		{
 			name: "createdBy",
 			type: "relationship",
+			label: "Кто создал",
 			relationTo: ["users", "admins"],
 			admin: { readOnly: true, position: "sidebar" },
 		},
 		{
 			name: "updatedBy",
 			type: "relationship",
+			label: "Кто обновил",
 			relationTo: ["users", "admins"],
 			admin: { readOnly: true, position: "sidebar" },
 		},

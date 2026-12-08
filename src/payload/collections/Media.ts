@@ -3,6 +3,7 @@ import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 
 export const Media: CollectionConfig = {
 	slug: "media",
+	labels: { singular: "Медиафайл", plural: "Медиафайлы" },
 	upload: {
 		staticDir: "media",
 		focalPoint: true,
@@ -59,6 +60,7 @@ export const Media: CollectionConfig = {
 		{
 			name: "type",
 			type: "select",
+			label: "Тип",
 			options: [
 				{ label: "Сертификат", value: "certificate" },
 				{ label: "Инструкция", value: "instruction" },

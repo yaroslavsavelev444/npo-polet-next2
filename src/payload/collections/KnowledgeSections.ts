@@ -20,15 +20,12 @@ import { generateSlug } from "../utils/generateSlug.ts";
  */
 export const KnowledgeSections: CollectionConfig = {
 	slug: "knowledge-sections",
-	labels: {
-		singular: "Knowledge Base Section",
-		plural: "Knowledge Base Sections",
-	},
+	labels: { singular: "Секция базы знаний", plural: "Секции базы знаний" },
 
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "category", "order", "isActive", "updatedAt"],
-		group: "Knowledge Base",
+		group: "База знаний",
 		description:
 			"Необязательный второй уровень. Нужен только там, где в разделе накопилось столько статей, что плоский список перестал читаться.",
 	},

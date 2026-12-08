@@ -72,16 +72,21 @@ const rawFields: Field[] = [
 	},
 	{ name: "userId", type: "text", label: "Пользователь", admin: rawAdmin },
 	{ name: "ip", type: "text", label: "IP", admin: rawAdmin },
-	{ name: "userAgent", type: "text", label: "User-Agent", admin: rawAdmin },
+	{
+		name: "userAgent",
+		type: "text",
+		label: "Браузер и устройство",
+		admin: rawAdmin,
+	},
 	{ name: "extra", type: "json", label: "Контекст", admin: rawAdmin },
 ];
 
 export const ErrorEvents: CollectionConfig = {
 	slug: "error-events",
-	labels: { singular: "Error", plural: "Error Log" },
+	labels: { singular: "Ошибка", plural: "Журнал ошибок" },
 
 	admin: {
-		group: "System",
+		group: "Система",
 		useAsTitle: "errorName",
 		defaultColumns: [
 			"occurredAt",
@@ -247,7 +252,7 @@ export const ErrorEvents: CollectionConfig = {
 				{
 					name: "errorId",
 					type: "text",
-					label: "errorId",
+					label: "Идентификатор ошибки",
 					required: true,
 					unique: true,
 					admin: readOnly,

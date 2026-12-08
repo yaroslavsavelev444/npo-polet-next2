@@ -68,6 +68,19 @@ export const OrderStatus = {
 } as const;
 export type OrderStatusType = (typeof OrderStatus)[keyof typeof OrderStatus];
 
+const orderStatusOptions = [
+	{ label: "Ожидает подтверждения", value: OrderStatus.PENDING },
+	{ label: "Подтверждён", value: OrderStatus.CONFIRMED },
+	{ label: "В обработке", value: OrderStatus.PROCESSING },
+	{ label: "Упакован", value: OrderStatus.PACKED },
+	{ label: "Отправлен", value: OrderStatus.SHIPPED },
+	{ label: "Готов к выдаче", value: OrderStatus.READY_FOR_PICKUP },
+	{ label: "Доставлен", value: OrderStatus.DELIVERED },
+	{ label: "Отменён", value: OrderStatus.CANCELLED },
+	{ label: "Возврат", value: OrderStatus.REFUNDED },
+	{ label: "Ожидает счёта", value: OrderStatus.AWAITING_INVOICE },
+];
+
 /**
  * door_to_door — courier delivery to a street address (requires TransportCompany + address)
  * pickup_point — delivery to a carrier's own PVZ network (requires TransportCompany + destination city)
@@ -293,6 +306,7 @@ const syncOrderContact: CollectionBeforeChangeHook = ({
 
 export const Orders: CollectionConfig = {
 	slug: "orders",
+	labels: { singular: "Заказ", plural: "Заказы" },
 
 	admin: {
 		useAsTitle: "orderNumber",
@@ -309,7 +323,7 @@ export const Orders: CollectionConfig = {
 			"pricing",
 			"createdAt",
 		],
-		group: "Store",
+		group: "Магазин",
 		// Кнопка «Аналитика заказов» — единственный вход на /admin/orders/analytics.
 		components: {
 			beforeListTable: [
@@ -508,6 +522,7 @@ export const Orders: CollectionConfig = {
 		{
 			name: "orderNumber",
 			type: "text",
+			label: "Номер заказа",
 			required: true,
 			unique: true,
 			index: true,
@@ -521,6 +536,7 @@ export const Orders: CollectionConfig = {
 		{
 			name: "user",
 			type: "relationship",
+			label: "Пользователь",
 			relationTo: "users",
 			index: true,
 			admin: {
@@ -532,21 +548,11 @@ export const Orders: CollectionConfig = {
 		{
 			name: "status",
 			type: "select",
+			label: "Статус",
 			required: true,
 			defaultValue: OrderStatus.PENDING,
 			index: true,
-			options: [
-				{ label: "Ожидает подтверждения", value: OrderStatus.PENDING },
-				{ label: "Подтверждён", value: OrderStatus.CONFIRMED },
-				{ label: "В обработке", value: OrderStatus.PROCESSING },
-				{ label: "Упакован", value: OrderStatus.PACKED },
-				{ label: "Отправлен", value: OrderStatus.SHIPPED },
-				{ label: "Готов к выдаче", value: OrderStatus.READY_FOR_PICKUP },
-				{ label: "Доставлен", value: OrderStatus.DELIVERED },
-				{ label: "Отменён", value: OrderStatus.CANCELLED },
-				{ label: "Возврат", value: OrderStatus.REFUNDED },
-				{ label: "Ожидает счёта", value: OrderStatus.AWAITING_INVOICE },
-			],
+			options: orderStatusOptions,
 			admin: { position: "sidebar" },
 		},
 
@@ -606,7 +612,7 @@ export const Orders: CollectionConfig = {
 			type: "group",
 			label: "Получатель",
 			fields: [
-				{ name: "fullName", type: "text", required: true },
+				{ label: "ФИО", name: "fullName", type: "text", required: true },
 				// НЕ обязателен: получателем может быть сам заказчик (тогда
 				// отдельного номера нет) либо другой человек, чей номер покупатель
 				// знать не обязан. Обязательным поле было, пока оно же служило
@@ -621,8 +627,13 @@ export const Orders: CollectionConfig = {
 							"Указывается, только если заказ получает другой человек",
 					},
 				},
-				{ name: "email", type: "email", required: true },
-				{ name: "contactPerson", type: "text" },
+				{
+					label: "Электронная почта",
+					name: "email",
+					type: "email",
+					required: true,
+				},
+				{ label: "Контактное лицо", name: "contactPerson", type: "text" },
 			],
 		},
 
@@ -642,6 +653,7 @@ export const Orders: CollectionConfig = {
 				{
 					name: "method",
 					type: "select",
+					label: "Способ доставки",
 					required: true,
 					defaultValue: DeliveryMethod.SELF_PICKUP,
 					options: [
@@ -684,7 +696,12 @@ export const Orders: CollectionConfig = {
 							},
 						},
 						{ name: "postalCode", type: "text", label: "Индекс" },
-						{ name: "country", type: "text", defaultValue: "Россия" },
+						{
+							label: "Страна",
+							name: "country",
+							type: "text",
+							defaultValue: "Россия",
+						},
 						{ name: "region", type: "text", label: "Регион" },
 						{ name: "area", type: "text", label: "Район" },
 						{ name: "city", type: "text", label: "Город" },
@@ -761,6 +778,7 @@ export const Orders: CollectionConfig = {
 				{
 					name: "transportCompany",
 					type: "relationship",
+					label: "Транспортная компания",
 					relationTo: "transport-companies",
 					admin: {
 						condition: (_, siblingData) =>
@@ -771,14 +789,24 @@ export const Orders: CollectionConfig = {
 				{
 					name: "pickupPoint",
 					type: "relationship",
+					label: "Пункт выдачи",
 					relationTo: "pickup-points",
 					admin: {
 						condition: (_, siblingData) =>
 							siblingData?.method === DeliveryMethod.SELF_PICKUP,
 					},
 				},
-				{ name: "trackingNumber", type: "text", admin: { readOnly: true } },
-				{ name: "estimatedDelivery", type: "date" },
+				{
+					label: "Трек-номер",
+					name: "trackingNumber",
+					type: "text",
+					admin: { readOnly: true },
+				},
+				{
+					label: "Ожидаемая дата доставки",
+					name: "estimatedDelivery",
+					type: "date",
+				},
 				{ name: "notes", type: "textarea", label: "Комментарий к доставке" },
 			],
 		},
@@ -793,6 +821,7 @@ export const Orders: CollectionConfig = {
 				{
 					name: "product",
 					type: "relationship",
+					label: "Товар",
 					relationTo: "products",
 					required: true,
 				},
@@ -802,10 +831,34 @@ export const Orders: CollectionConfig = {
 					required: true,
 					label: "Название (снимок)",
 				},
-				{ name: "quantity", type: "number", required: true, min: 1 },
-				{ name: "unitPrice", type: "number", required: true, min: 0 },
-				{ name: "discount", type: "number", defaultValue: 0, min: 0 },
-				{ name: "totalPrice", type: "number", required: true, min: 0 },
+				{
+					label: "Количество",
+					name: "quantity",
+					type: "number",
+					required: true,
+					min: 1,
+				},
+				{
+					label: "Цена за единицу",
+					name: "unitPrice",
+					type: "number",
+					required: true,
+					min: 0,
+				},
+				{
+					label: "Скидка",
+					name: "discount",
+					type: "number",
+					defaultValue: 0,
+					min: 0,
+				},
+				{
+					label: "Стоимость позиции",
+					name: "totalPrice",
+					type: "number",
+					required: true,
+					min: 0,
+				},
 			],
 		},
 
@@ -815,17 +868,31 @@ export const Orders: CollectionConfig = {
 			type: "group",
 			label: "Стоимость",
 			fields: [
-				{ name: "subtotal", type: "number", required: true, min: 0 },
-				{ name: "productDiscounts", type: "number", defaultValue: 0, min: 0 },
+				{
+					label: "Сумма товаров",
+					name: "subtotal",
+					type: "number",
+					required: true,
+					min: 0,
+				},
+				{
+					label: "Скидки на товары",
+					name: "productDiscounts",
+					type: "number",
+					defaultValue: 0,
+					min: 0,
+				},
 				{
 					name: "centralDiscountAmount",
 					type: "number",
+					label: "Сумма общей скидки",
 					defaultValue: 0,
 					min: 0,
 				},
 				{
 					name: "centralDiscountPercent",
 					type: "number",
+					label: "Общая скидка, %",
 					defaultValue: 0,
 					min: 0,
 					max: 100,
@@ -844,11 +911,24 @@ export const Orders: CollectionConfig = {
 					min: 0,
 					label: "Скидка (итого)",
 				},
-				{ name: "shippingCost", type: "number", defaultValue: 0, min: 0 },
-				{ name: "total", type: "number", required: true, min: 0 },
+				{
+					label: "Стоимость доставки",
+					name: "shippingCost",
+					type: "number",
+					defaultValue: 0,
+					min: 0,
+				},
+				{
+					label: "Итого",
+					name: "total",
+					type: "number",
+					required: true,
+					min: 0,
+				},
 				{
 					name: "currency",
 					type: "text",
+					label: "Валюта",
 					defaultValue: "RUB",
 					admin: { position: "sidebar" },
 				},
@@ -864,6 +944,7 @@ export const Orders: CollectionConfig = {
 				{
 					name: "method",
 					type: "select",
+					label: "Способ доставки",
 					required: true,
 					options: [
 						{
@@ -883,6 +964,7 @@ export const Orders: CollectionConfig = {
 				{
 					name: "status",
 					type: "select",
+					label: "Статус",
 					defaultValue: "pending",
 					index: true,
 					options: [
@@ -892,10 +974,19 @@ export const Orders: CollectionConfig = {
 						{ label: "Возврат", value: "refunded" },
 					],
 				},
-				{ name: "transactionId", type: "text" },
-				{ name: "paidAt", type: "date" },
+				{
+					label: "Идентификатор операции",
+					name: "transactionId",
+					type: "text",
+				},
+				{ label: "Оплачен", name: "paidAt", type: "date" },
 				// Attached by admin after order is placed (e.g. invoice PDF for `invoice` method)
-				{ name: "invoiceFile", type: "relationship", relationTo: "media" },
+				{
+					label: "Файл счёта",
+					name: "invoiceFile",
+					type: "relationship",
+					relationTo: "media",
+				},
 			],
 		},
 
@@ -905,11 +996,16 @@ export const Orders: CollectionConfig = {
 			type: "array",
 			label: "Применённые скидки",
 			fields: [
-				{ name: "discountId", type: "relationship", relationTo: "discounts" },
-				{ name: "name", type: "text" },
-				{ name: "discountPercent", type: "number" },
-				{ name: "discountAmount", type: "number" },
-				{ name: "message", type: "text" },
+				{
+					label: "Идентификатор скидки",
+					name: "discountId",
+					type: "relationship",
+					relationTo: "discounts",
+				},
+				{ label: "Название", name: "name", type: "text" },
+				{ label: "Скидка, %", name: "discountPercent", type: "number" },
+				{ label: "Сумма скидки", name: "discountAmount", type: "number" },
+				{ label: "Сообщение", name: "message", type: "text" },
 			],
 		},
 
@@ -967,14 +1063,19 @@ export const Orders: CollectionConfig = {
 					Boolean(data?.companyInfo?.companyId || data?.companyInfo?.name),
 			},
 			fields: [
-				{ name: "companyId", type: "relationship", relationTo: "companies" },
-				{ name: "name", type: "text" },
-				{ name: "legalAddress", type: "text" },
-				{ name: "companyAddress", type: "text" },
-				{ name: "taxNumber", type: "text" },
+				{
+					label: "Идентификатор организации",
+					name: "companyId",
+					type: "relationship",
+					relationTo: "companies",
+				},
+				{ label: "Название", name: "name", type: "text" },
+				{ label: "Юридический адрес", name: "legalAddress", type: "text" },
+				{ label: "Фактический адрес", name: "companyAddress", type: "text" },
+				{ label: "ИНН", name: "taxNumber", type: "text" },
 				{ name: "kpp", type: "text", label: "КПП" },
 				{ name: "ogrn", type: "text", label: "ОГРН / ОГРНИП" },
-				{ name: "contactPerson", type: "text" },
+				{ label: "Контактное лицо", name: "contactPerson", type: "text" },
 			],
 		},
 
@@ -995,29 +1096,30 @@ export const Orders: CollectionConfig = {
 				{
 					name: "status",
 					type: "select",
+					label: "Статус",
 					required: true,
-					options: Object.values(OrderStatus).map((s) => ({
-						label: s,
-						value: s,
-					})),
+					options: orderStatusOptions,
 				},
 				{
 					name: "changedAt",
 					type: "date",
+					label: "Когда изменён",
 					defaultValue: () => new Date().toISOString(),
 				},
 				{
 					name: "changedBy",
 					type: "relationship",
+					label: "Кто изменил",
 					relationTo: ["users", "admins"],
 				},
-				{ name: "comment", type: "text" },
+				{ label: "Комментарий", name: "comment", type: "text" },
 			],
 		},
 
 		{
 			name: "source",
 			type: "select",
+			label: "Источник",
 			defaultValue: "web",
 			options: [
 				{ label: "Сайт", value: "web" },
@@ -1026,8 +1128,18 @@ export const Orders: CollectionConfig = {
 			],
 			admin: { position: "sidebar" },
 		},
-		{ name: "ipAddress", type: "text", admin: { readOnly: true } },
-		{ name: "userAgent", type: "text", admin: { readOnly: true } },
+		{
+			label: "IP-адрес",
+			name: "ipAddress",
+			type: "text",
+			admin: { readOnly: true },
+		},
+		{
+			label: "Браузер и устройство",
+			name: "userAgent",
+			type: "text",
+			admin: { readOnly: true },
+		},
 
 		legacyIdField,
 	],

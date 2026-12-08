@@ -38,9 +38,13 @@ import { ownedByUserOrStaff } from "../access/ownership.ts";
  */
 export const TrustedDevices: CollectionConfig = {
 	slug: "trusted-devices",
+	labels: {
+		singular: "Доверенное устройство",
+		plural: "Доверенные устройства",
+	},
 
 	admin: {
-		group: "Users",
+		group: "Пользователи",
 		useAsTitle: "deviceLabel",
 		defaultColumns: ["user", "deviceLabel", "lastIp", "lastUsedAt", "revoked"],
 		description:
@@ -126,7 +130,7 @@ export const TrustedDevices: CollectionConfig = {
 		{
 			name: "userAgent",
 			type: "text",
-			label: "User Agent",
+			label: "Браузер и устройство",
 			admin: { readOnly: true },
 		},
 		{

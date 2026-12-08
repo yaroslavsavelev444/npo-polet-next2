@@ -70,11 +70,12 @@ const versioningHook: CollectionBeforeChangeHook = async ({
 
 export const Consents: CollectionConfig = {
 	slug: "consents",
+	labels: { singular: "Согласие", plural: "Согласия" },
 
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "slug", "version", "isActive", "isRequired"],
-		group: "Content",
+		group: "Контент",
 		description:
 			"Согласия пользователей (политика конфиденциальности, оферта и т.д.)",
 	},
@@ -120,6 +121,7 @@ export const Consents: CollectionConfig = {
 		{
 			name: "content",
 			type: "textarea",
+			label: "Содержимое",
 			required: true,
 			// editor: lexicalEditor(),
 		},
@@ -218,6 +220,7 @@ export const Consents: CollectionConfig = {
 				{
 					name: "content",
 					type: "textarea",
+					label: "Содержимое",
 					required: true,
 					// editor: lexicalEditor(),
 				},

@@ -16,15 +16,12 @@ import { generateSlug } from "../utils/generateSlug.ts";
  */
 export const KnowledgeCategories: CollectionConfig = {
 	slug: "knowledge-categories",
-	labels: {
-		singular: "Knowledge Base Category",
-		plural: "Knowledge Base Categories",
-	},
+	labels: { singular: "Раздел базы знаний", plural: "Разделы базы знаний" },
 
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "slug", "order", "isActive", "updatedAt"],
-		group: "Knowledge Base",
+		group: "База знаний",
 		description:
 			"Верхний уровень базы знаний. Внутри раздела статьи можно дополнительно сгруппировать по секциям.",
 	},
@@ -87,7 +84,7 @@ export const KnowledgeCategories: CollectionConfig = {
 				description: "Ведут на текущий адрес 301-редиректом.",
 				condition: (data) => Boolean(data?.previousSlugs?.length),
 			},
-			fields: [{ name: "slug", type: "text" }],
+			fields: [{ label: "Адрес в ссылке", name: "slug", type: "text" }],
 		},
 		{
 			name: "description",
@@ -123,11 +120,11 @@ export const KnowledgeCategories: CollectionConfig = {
 			type: "group",
 			label: "SEO",
 			fields: [
-				{ name: "metaTitle", type: "text", label: "Meta Title" },
+				{ name: "metaTitle", type: "text", label: "Метазаголовок" },
 				{
 					name: "metaDescription",
 					type: "textarea",
-					label: "Meta Description",
+					label: "Метаописание",
 				},
 			],
 		},
