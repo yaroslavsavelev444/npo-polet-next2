@@ -49,6 +49,7 @@ test("рабочее меню показывает личное непрочит
 	});
 	try {
 		await manager.goto("/admin");
+		await expect(manager.locator("aside.nav--nav-hydrated")).toBeAttached();
 		const managerToggle = manager.locator("button.nav-toggler").first();
 		await expect(managerToggle).toBeVisible();
 		if (
@@ -67,7 +68,9 @@ test("рабочее меню показывает личное непрочит
 		});
 		await expect(unread).toBeInViewport();
 		await unread.click({ timeout: 10_000 });
-		await expect(manager).toHaveURL(/\/admin\/collections\/feedbacks$/);
+		await expect(manager).toHaveURL(
+			(url) => url.pathname === "/admin/collections/feedbacks",
+		);
 		await expect(unread).toBeVisible();
 		await manager
 			.getByRole("link", { name: "Непрочитанные", exact: true })
@@ -91,12 +94,13 @@ test("рабочее меню показывает личное непрочит
 		).toBeVisible();
 
 		await colleague.goto("/admin/collections/feedbacks");
-		await colleague.getByRole("button", { name: /открыть меню/i }).click();
+		await expect(colleague.locator("aside.nav--nav-hydrated")).toBeAttached();
+		await colleague.locator('button.nav-toggler[tabindex="0"]').click();
 		await expect(
 			colleague.getByRole("link", {
 				name: "Обратная связь, непрочитанных записей: 1",
 			}),
-		).toBeVisible();
+		).toBeInViewport();
 	} finally {
 		await Promise.all([manager.context().close(), colleague.context().close()]);
 	}

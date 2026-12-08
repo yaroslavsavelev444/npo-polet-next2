@@ -26,7 +26,7 @@ export const Feedbacks: CollectionConfig = {
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "type", "status", "userEmail", "createdAt"],
-		group: false,
+		group: "Поддержка",
 		baseFilter: workListFilter("feedbacks"),
 		components: {
 			beforeListTable: [
@@ -101,7 +101,7 @@ export const Feedbacks: CollectionConfig = {
 			name: "userEmail",
 			type: "email",
 			required: true,
-			label: "Email для связи",
+			label: "Почта для связи",
 		},
 
 		// ── Обработка ────────────────────────────────────────────────────────────

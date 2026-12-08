@@ -78,7 +78,7 @@ export const ContactRequests: CollectionConfig = {
 			"status",
 			"createdAt",
 		],
-		group: false,
+		group: "Поддержка",
 		baseFilter: workListFilter("contact-requests"),
 		components: {
 			beforeListTable: [

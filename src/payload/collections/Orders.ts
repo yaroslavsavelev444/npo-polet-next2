@@ -324,7 +324,7 @@ export const Orders: CollectionConfig = {
 			"pricing",
 			"createdAt",
 		],
-		group: false,
+		group: "Магазин",
 		baseFilter: workListFilter("orders"),
 		// Кнопка «Аналитика заказов» — единственный вход на /admin/orders/analytics.
 		components: {
