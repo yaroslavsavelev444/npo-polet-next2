@@ -75,6 +75,9 @@ test("рабочее меню показывает личное непрочит
 		await manager
 			.getByRole("link", { name: "Непрочитанные", exact: true })
 			.click();
+		await expect(manager).toHaveURL(
+			(url) => url.searchParams.get("unread") === "1",
+		);
 		const record = manager.getByRole("link", {
 			name: "Новое сообщение для менеджера",
 		});

@@ -2,7 +2,6 @@
 
 import {
 	DefaultCell,
-	Link,
 	useAuth,
 	useDocumentInfo,
 	useListQuery,
@@ -43,22 +42,21 @@ export function WorkListControls() {
 	const unreadHref = `${pathname}?${params}`;
 	return (
 		<div className={styles.filters}>
-			<Link
+			{/* Полный переход сохраняет фильтр, пока Payload инициализирует запрос списка. */}
+			<a
 				className={styles.filter}
 				href={allHref}
-				scroll={false}
 				aria-current={unread ? undefined : "true"}
 			>
 				Все записи
-			</Link>
-			<Link
+			</a>
+			<a
 				className={styles.filter}
 				href={unreadHref}
-				scroll={false}
 				aria-current={unread ? "true" : undefined}
 			>
 				Непрочитанные
-			</Link>
+			</a>
 		</div>
 	);
 }
