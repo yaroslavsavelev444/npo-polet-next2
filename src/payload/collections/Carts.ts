@@ -16,11 +16,12 @@ import { legacyIdField } from "../fields/legacyId.ts";
  */
 export const Carts: CollectionConfig = {
 	slug: "carts",
+	labels: { singular: "Корзина", plural: "Корзины" },
 
 	admin: {
 		useAsTitle: "id",
 		defaultColumns: ["user", "updatedAt"],
-		group: "Store",
+		group: "Магазин",
 		description: "Корзины пользователей (одна корзина на пользователя)",
 	},
 
@@ -62,6 +63,7 @@ export const Carts: CollectionConfig = {
 				{
 					name: "product",
 					type: "relationship",
+					label: "Товар",
 					relationTo: "products",
 					required: true,
 					index: true,

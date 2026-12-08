@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 import {
+	BANNER_CLOSE_METHOD_LABELS,
 	BANNER_CLOSE_METHODS,
 	BANNER_EVENT_KINDS,
 } from "../../modules/banners/vocabulary.ts";
@@ -41,10 +42,13 @@ import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 
 export const BannerEvents: CollectionConfig = {
 	slug: "banner-events",
-	labels: { singular: "Banner Event", plural: "Banner Events" },
+	labels: {
+		singular: "Событие баннера",
+		plural: "События баннеров",
+	},
 
 	admin: {
-		group: "System",
+		group: "Система",
 		useAsTitle: "id",
 		defaultColumns: ["banner", "user", "kind", "at", "closeMethod"],
 		description:
@@ -148,7 +152,10 @@ export const BannerEvents: CollectionConfig = {
 			name: "closeMethod",
 			type: "select",
 			label: "Способ закрытия",
-			options: BANNER_CLOSE_METHODS.map((value) => ({ label: value, value })),
+			options: BANNER_CLOSE_METHODS.map((value) => ({
+				label: BANNER_CLOSE_METHOD_LABELS[value],
+				value,
+			})),
 		},
 		{
 			name: "path",

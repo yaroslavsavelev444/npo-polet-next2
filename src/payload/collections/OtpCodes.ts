@@ -3,6 +3,7 @@ import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 
 export const OtpCodes: CollectionConfig = {
 	slug: "otp-codes",
+	labels: { singular: "Одноразовый код", plural: "Одноразовые коды" },
 
 	admin: {
 		// Скрыта из панели — управляется только через Local API
@@ -38,7 +39,7 @@ export const OtpCodes: CollectionConfig = {
 			label: "Тип",
 			options: [
 				{ label: "Email верификация", value: "email_verify" },
-				{ label: "Login 2FA", value: "login_2fa" },
+				{ label: "Подтверждение входа", value: "login_2fa" },
 				{ label: "Привязка Яндекс ID", value: "link_oauth" },
 				{ label: "Удаление аккаунта", value: "account_delete" },
 			],

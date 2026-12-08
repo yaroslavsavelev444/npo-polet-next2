@@ -8,11 +8,12 @@ import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
 
 export const Companies: CollectionConfig = {
 	slug: "companies",
+	labels: { singular: "Организация", plural: "Организации" },
 
 	admin: {
 		useAsTitle: "companyName",
 		defaultColumns: ["companyName", "taxNumber", "contactPerson", "createdAt"],
-		group: "Customers",
+		group: "Клиенты",
 	},
 
 	access: {
@@ -35,6 +36,7 @@ export const Companies: CollectionConfig = {
 		{
 			name: "user",
 			type: "relationship",
+			label: "Пользователь",
 			relationTo: "users",
 			required: true,
 			index: true,
@@ -43,6 +45,7 @@ export const Companies: CollectionConfig = {
 		{
 			name: "companyName",
 			type: "text",
+			label: "Название организации",
 			required: true,
 			index: true,
 		},
@@ -50,17 +53,20 @@ export const Companies: CollectionConfig = {
 		{
 			name: "legalAddress",
 			type: "textarea",
+			label: "Юридический адрес",
 			required: true,
 		},
 
 		{
 			name: "companyAddress",
 			type: "textarea",
+			label: "Фактический адрес",
 		},
 
 		{
 			name: "taxNumber",
 			type: "text",
+			label: "ИНН",
 			required: true,
 			index: true,
 		},
@@ -83,16 +89,19 @@ export const Companies: CollectionConfig = {
 		{
 			name: "contactPerson",
 			type: "text",
+			label: "Контактное лицо",
 		},
 
 		{
 			name: "phone",
 			type: "text",
+			label: "Телефон",
 		},
 
 		{
 			name: "email",
 			type: "email",
+			label: "Электронная почта",
 		},
 
 		legacyIdField,

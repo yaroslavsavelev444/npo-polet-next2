@@ -5,8 +5,8 @@ export const seoField: Field = {
 	type: "group",
 	label: "SEO",
 	fields: [
-		{ name: "title", type: "text", label: "Meta Title" },
-		{ name: "description", type: "textarea", label: "Meta Description" },
+		{ name: "title", type: "text", label: "Метазаголовок" },
+		{ name: "description", type: "textarea", label: "Метаописание" },
 		{
 			name: "keywords",
 			type: "textarea",

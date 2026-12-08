@@ -20,10 +20,13 @@ import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
  */
 export const CatalogFacets: CollectionConfig = {
 	slug: "catalog-facets",
-	labels: { singular: "Catalog Filter", plural: "Catalog Filters" },
+	labels: {
+		singular: "Фильтр каталога",
+		plural: "Фильтры каталога",
+	},
 	admin: {
 		useAsTitle: "label",
-		group: "Store",
+		group: "Магазин",
 		defaultColumns: ["label", "category", "display", "order"],
 		description:
 			"Фильтры раздела строятся из характеристик товаров автоматически. " +
@@ -70,7 +73,9 @@ export const CatalogFacets: CollectionConfig = {
 					"(например, «Вес» для «Масса»). Регистр, ё, пробелы и " +
 					"единица в названии («Масса, кг») учитываются автоматически.",
 			},
-			fields: [{ name: "name", type: "text", required: true }],
+			fields: [
+				{ label: "Название", name: "name", type: "text", required: true },
+			],
 		},
 		{
 			name: "display",

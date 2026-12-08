@@ -7,7 +7,7 @@ import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
 
 export const Settings: GlobalConfig = {
 	slug: "settings",
-	label: "Site Settings",
+	label: "Настройки сайта",
 	access: {
 		read: () => true,
 		// Раньше проверялась только req.user.role без учёта коллекции — этому
@@ -60,6 +60,7 @@ export const Settings: GlobalConfig = {
 				{
 					name: "type",
 					type: "select",
+					label: "Тип",
 					options: [
 						{ label: "Поддержка", value: "support" },
 						{ label: "Продажи", value: "sales" },
@@ -111,13 +112,14 @@ export const Settings: GlobalConfig = {
 				{
 					name: "type",
 					type: "select",
+					label: "Тип",
 					options: [
 						{ label: "Общий", value: "general" },
 						{ label: "Поддержка", value: "support" },
 						{ label: "Информация", value: "info" },
 						{ label: "Продажи", value: "sales" },
 						{ label: "Безопасность", value: "security" },
-						{ label: "HR", value: "hr" },
+						{ label: "Кадры", value: "hr" },
 						{ label: "Другое", value: "other" },
 					],
 					defaultValue: "general",
@@ -126,7 +128,7 @@ export const Settings: GlobalConfig = {
 					name: "value",
 					type: "email",
 					required: true,
-					label: "Email",
+					label: "Электронная почта",
 				},
 				{
 					name: "description",
@@ -165,6 +167,7 @@ export const Settings: GlobalConfig = {
 				{
 					name: "platform",
 					type: "select",
+					label: "Платформа",
 					required: true,
 					options: [
 						{ label: "Telegram", value: "telegram" },
@@ -179,7 +182,7 @@ export const Settings: GlobalConfig = {
 					name: "url",
 					type: "text",
 					required: true,
-					label: "URL",
+					label: "Адрес ссылки",
 					validate: (value: string | string[] | null | undefined) => {
 						if (!value || typeof value !== "string") return "URL обязателен";
 						try {
@@ -217,6 +220,7 @@ export const Settings: GlobalConfig = {
 				{
 					name: "type",
 					type: "select",
+					label: "Тип",
 					required: true,
 					options: [
 						{ label: "Мессенджер", value: "messenger" },

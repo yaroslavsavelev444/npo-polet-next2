@@ -5,10 +5,14 @@ import { DeliveryMethod } from "./Orders.ts";
 
 export const CheckoutPreferences: CollectionConfig = {
 	slug: "checkout-preferences",
+	labels: {
+		singular: "Настройка оформления заказа",
+		plural: "Настройки оформления заказа",
+	},
 
 	admin: {
 		useAsTitle: "user",
-		group: "Store",
+		group: "Магазин",
 		description:
 			"Сохранённые получатель/адрес для автозаполнения оформления заказа",
 	},
@@ -34,6 +38,7 @@ export const CheckoutPreferences: CollectionConfig = {
 		{
 			name: "user",
 			type: "relationship",
+			label: "Пользователь",
 			relationTo: "users",
 			required: true,
 			unique: true,
@@ -45,7 +50,7 @@ export const CheckoutPreferences: CollectionConfig = {
 			type: "group",
 			label: "Сохранённый получатель",
 			fields: [
-				{ name: "fullName", type: "text" },
+				{ label: "ФИО", name: "fullName", type: "text" },
 				// Собственный номер покупателя. В профиле телефон не хранится, а
 				// вводится он при каждом оформлении — без этого поля пользователю
 				// пришлось бы набирать его заново на каждый заказ.
@@ -63,7 +68,7 @@ export const CheckoutPreferences: CollectionConfig = {
 							"У предпочтений, сохранённых до разделения номеров, здесь лежит единственный введённый тогда номер — чей именно, неизвестно, поэтому в форму он не подставляется",
 					},
 				},
-				{ name: "email", type: "email" },
+				{ label: "Электронная почта", name: "email", type: "email" },
 			],
 		},
 
@@ -75,6 +80,7 @@ export const CheckoutPreferences: CollectionConfig = {
 				{
 					name: "method",
 					type: "select",
+					label: "Способ доставки",
 					options: [
 						{ label: "Курьер до двери", value: DeliveryMethod.DOOR_TO_DOOR },
 						{ label: "Доставка в ПВЗ", value: DeliveryMethod.PICKUP_POINT },
@@ -87,29 +93,31 @@ export const CheckoutPreferences: CollectionConfig = {
 					// черновик будущего заказа, и любое расхождение означало бы, что
 					// сохранённый адрес нельзя подставить в форму без потерь.
 					type: "group",
+					label: "Адрес",
 					fields: [
 						{ name: "fullAddress", type: "text", label: "Адрес одной строкой" },
-						{ name: "postalCode", type: "text" },
-						{ name: "country", type: "text" },
-						{ name: "region", type: "text" },
-						{ name: "area", type: "text" },
-						{ name: "city", type: "text" },
-						{ name: "settlement", type: "text" },
-						{ name: "street", type: "text" },
+						{ label: "Почтовый индекс", name: "postalCode", type: "text" },
+						{ label: "Страна", name: "country", type: "text" },
+						{ label: "Регион", name: "region", type: "text" },
+						{ label: "Район", name: "area", type: "text" },
+						{ label: "Город", name: "city", type: "text" },
+						{ label: "Населённый пункт", name: "settlement", type: "text" },
+						{ label: "Улица", name: "street", type: "text" },
 						{ name: "house", type: "text", label: "Дом" },
 						{ name: "block", type: "text", label: "Корпус / строение" },
 						{ name: "apartment", type: "text", label: "Квартира / офис" },
 						{ name: "entrance", type: "text", label: "Подъезд" },
 						{ name: "floor", type: "text", label: "Этаж" },
-						{ name: "fiasId", type: "text" },
-						{ name: "fiasLevel", type: "text" },
-						{ name: "kladrId", type: "text" },
-						{ name: "geoLat", type: "text" },
-						{ name: "geoLon", type: "text" },
-						{ name: "qcGeo", type: "text" },
+						{ label: "Код ФИАС", name: "fiasId", type: "text" },
+						{ label: "Уровень ФИАС", name: "fiasLevel", type: "text" },
+						{ label: "Код КЛАДР", name: "kladrId", type: "text" },
+						{ label: "Широта", name: "geoLat", type: "text" },
+						{ label: "Долгота", name: "geoLon", type: "text" },
+						{ label: "Точность координат", name: "qcGeo", type: "text" },
 						{
 							name: "source",
 							type: "select",
+							label: "Источник",
 							options: [
 								{ label: "Подсказки (DaData)", value: "dadata" },
 								{ label: "Ручной ввод", value: "manual" },
@@ -120,11 +128,13 @@ export const CheckoutPreferences: CollectionConfig = {
 				{
 					name: "transportCompany",
 					type: "relationship",
+					label: "Транспортная компания",
 					relationTo: "transport-companies",
 				},
 				{
 					name: "pickupPoint",
 					type: "relationship",
+					label: "Пункт выдачи",
 					relationTo: "pickup-points",
 				},
 			],

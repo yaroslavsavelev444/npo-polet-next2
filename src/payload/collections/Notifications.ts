@@ -4,10 +4,11 @@ import { ownedByUserOrStaff } from "../access/ownership.ts";
 
 export const Notifications: CollectionConfig = {
 	slug: "notifications",
+	labels: { singular: "Уведомление", plural: "Уведомления" },
 
 	admin: {
 		useAsTitle: "title",
-		group: "System",
+		group: "Система",
 		defaultColumns: [
 			"title",
 			"user",
@@ -39,6 +40,7 @@ export const Notifications: CollectionConfig = {
 		{
 			name: "user",
 			type: "relationship",
+			label: "Пользователь",
 			relationTo: "users",
 			required: true,
 			index: true,
@@ -47,22 +49,23 @@ export const Notifications: CollectionConfig = {
 		{
 			name: "type",
 			type: "select",
+			label: "Тип",
 			defaultValue: "system",
 			options: [
-				"system",
-				"subscription_match",
-				"chat",
-				"review",
-				"order",
-				"promotion",
-				"discount",
-				"product",
-				"login_from_new_device",
+				{ label: "Системное", value: "system" },
+				{ label: "Совпадение по подписке", value: "subscription_match" },
+				{ label: "Чат", value: "chat" },
+				{ label: "Отзыв", value: "review" },
+				{ label: "Заказ", value: "order" },
+				{ label: "Акция", value: "promotion" },
+				{ label: "Скидка", value: "discount" },
+				{ label: "Товар", value: "product" },
+				{ label: "Вход с нового устройства", value: "login_from_new_device" },
 				// Добавлено для системы уведомлений (см. notificationCenter.ts):
 				// security — вход/пароль/блокировка по попыткам, account — действия
 				// администратора и изменения профиля.
-				"security",
-				"account",
+				{ label: "Безопасность", value: "security" },
+				{ label: "Аккаунт", value: "account" },
 			],
 			index: true,
 		},
@@ -70,6 +73,7 @@ export const Notifications: CollectionConfig = {
 		{
 			name: "title",
 			type: "text",
+			label: "Заголовок",
 			required: true,
 			maxLength: 200,
 		},
@@ -77,22 +81,26 @@ export const Notifications: CollectionConfig = {
 		{
 			name: "body",
 			type: "textarea",
+			label: "Текст уведомления",
 			required: true,
 		},
 
 		{
 			name: "data",
 			type: "json",
+			label: "Данные",
 		},
 
 		{
 			name: "link",
 			type: "text",
+			label: "Ссылка",
 		},
 
 		{
 			name: "isRead",
 			type: "checkbox",
+			label: "Прочитано",
 			defaultValue: false,
 			index: true,
 		},
@@ -100,6 +108,7 @@ export const Notifications: CollectionConfig = {
 		{
 			name: "readAt",
 			type: "date",
+			label: "Время прочтения",
 			admin: {
 				readOnly: true,
 			},
@@ -108,8 +117,13 @@ export const Notifications: CollectionConfig = {
 		{
 			name: "pushStatus",
 			type: "select",
+			label: "Статус отправки уведомления",
 			defaultValue: "pending",
-			options: ["pending", "sent", "failed"],
+			options: [
+				{ label: "Ожидает отправки", value: "pending" },
+				{ label: "Отправлено", value: "sent" },
+				{ label: "Ошибка отправки", value: "failed" },
+			],
 		},
 	],
 

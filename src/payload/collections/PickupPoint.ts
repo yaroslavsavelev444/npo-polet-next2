@@ -5,9 +5,10 @@ import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
 
 const PickupPoints: CollectionConfig = {
 	slug: "pickup-points",
+	labels: { singular: "Пункт выдачи", plural: "Пункты выдачи" },
 	admin: {
 		useAsTitle: "name",
-		group: "Shipping",
+		group: "Доставка",
 		defaultColumns: ["name", "city", "isActive"],
 	},
 	access: {
@@ -30,22 +31,24 @@ const PickupPoints: CollectionConfig = {
 		afterDelete: [createRevalidateCacheHook("pickup-points")],
 	},
 	fields: [
-		{ name: "name", type: "text", required: true },
-		{ name: "address", type: "text", required: true },
-		{ name: "city", type: "text" },
-		{ name: "phone", type: "text" },
-		{ name: "workingHours", type: "text" },
+		{ label: "Название", name: "name", type: "text", required: true },
+		{ label: "Адрес", name: "address", type: "text", required: true },
+		{ label: "Город", name: "city", type: "text" },
+		{ label: "Телефон", name: "phone", type: "text" },
+		{ label: "Часы работы", name: "workingHours", type: "text" },
 		{
 			name: "coordinates",
 			type: "group",
+			label: "Координаты",
 			fields: [
-				{ name: "lat", type: "number" },
-				{ name: "lng", type: "number" },
+				{ label: "Широта", name: "lat", type: "number" },
+				{ label: "Долгота", name: "lng", type: "number" },
 			],
 		},
 		{
 			name: "isActive",
 			type: "checkbox",
+			label: "Активен",
 			defaultValue: true,
 			index: true,
 			admin: {

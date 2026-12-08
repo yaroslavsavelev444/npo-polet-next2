@@ -3,11 +3,13 @@ import type { Block } from "payload";
 
 export const TextBlock: Block = {
 	slug: "text",
+	labels: { singular: "Текст", plural: "Тексты" },
 
 	fields: [
 		{
 			name: "content",
 			type: "textarea",
+			label: "Содержимое",
 			// editor: lexicalEditor(),
 			required: true,
 		},

@@ -29,10 +29,11 @@ function productIdOf(value: unknown): number | null {
 
 export const ProductReviews: CollectionConfig = {
 	slug: "product-reviews",
+	labels: { singular: "Отзыв о товаре", plural: "Отзывы о товарах" },
 
 	admin: {
 		useAsTitle: "title",
-		group: "Store",
+		group: "Магазин",
 		defaultColumns: ["product", "user", "rating", "status", "createdAt"],
 	},
 
@@ -184,6 +185,7 @@ export const ProductReviews: CollectionConfig = {
 		{
 			name: "user",
 			type: "relationship",
+			label: "Пользователь",
 			relationTo: "users",
 			required: true,
 			index: true,
@@ -192,6 +194,7 @@ export const ProductReviews: CollectionConfig = {
 		{
 			name: "product",
 			type: "relationship",
+			label: "Товар",
 			relationTo: "products",
 			required: true,
 			index: true,
@@ -200,6 +203,7 @@ export const ProductReviews: CollectionConfig = {
 		{
 			name: "rating",
 			type: "number",
+			label: "Оценка",
 			required: true,
 			min: 1,
 			max: 5,
@@ -208,22 +212,26 @@ export const ProductReviews: CollectionConfig = {
 		{
 			name: "title",
 			type: "text",
+			label: "Заголовок",
 			maxLength: 200,
 		},
 
 		{
 			name: "comment",
 			type: "textarea",
+			label: "Комментарий",
 			required: true,
 		},
 
 		{
 			name: "pros",
 			type: "array",
+			label: "Достоинства",
 			fields: [
 				{
 					name: "value",
 					type: "text",
+					label: "Значение",
 				},
 			],
 		},
@@ -231,10 +239,12 @@ export const ProductReviews: CollectionConfig = {
 		{
 			name: "cons",
 			type: "array",
+			label: "Недостатки",
 			fields: [
 				{
 					name: "value",
 					type: "text",
+					label: "Значение",
 				},
 			],
 		},
@@ -242,14 +252,20 @@ export const ProductReviews: CollectionConfig = {
 		{
 			name: "status",
 			type: "select",
+			label: "Статус",
 			defaultValue: "pending",
-			options: ["pending", "approved", "rejected"],
+			options: [
+				{ label: "На модерации", value: "pending" },
+				{ label: "Одобрен", value: "approved" },
+				{ label: "Отклонён", value: "rejected" },
+			],
 			index: true,
 		},
 
 		{
 			name: "rejectionReason",
 			type: "textarea",
+			label: "Причина отклонения",
 			admin: {
 				condition: (_, siblingData) => siblingData?.status === "rejected",
 			},
@@ -258,12 +274,14 @@ export const ProductReviews: CollectionConfig = {
 		{
 			name: "isVerifiedPurchase",
 			type: "checkbox",
+			label: "Подтверждённая покупка",
 			defaultValue: false,
 		},
 
 		{
 			name: "helpfulCount",
 			type: "number",
+			label: "Голоса «Полезно»",
 			defaultValue: 0,
 			admin: {
 				readOnly: true,
@@ -273,6 +291,7 @@ export const ProductReviews: CollectionConfig = {
 		{
 			name: "notHelpfulCount",
 			type: "number",
+			label: "Голоса «Не полезно»",
 			defaultValue: 0,
 			admin: {
 				readOnly: true,

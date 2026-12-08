@@ -49,6 +49,7 @@ const notifyOnStatusChange: CollectionAfterChangeHook = async ({
 
 export const Users: CollectionConfig = {
 	slug: "users",
+	labels: { singular: "Пользователь", plural: "Пользователи" },
 
 	auth: {
 		tokenExpiration: 7 * 24 * 60 * 60,
@@ -78,7 +79,7 @@ export const Users: CollectionConfig = {
 	admin: {
 		useAsTitle: "email",
 		defaultColumns: ["email", "name", "role", "status", "lastLoginAt"],
-		group: "Users",
+		group: "Пользователи",
 	},
 
 	access: {

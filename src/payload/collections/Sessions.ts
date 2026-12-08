@@ -18,9 +18,10 @@ import { ownedByUserOrStaff } from "../access/ownership.ts";
  */
 export const Sessions: CollectionConfig = {
 	slug: "sessions",
+	labels: { singular: "Сеанс", plural: "Сеансы" },
 
 	admin: {
-		group: "Users",
+		group: "Пользователи",
 		useAsTitle: "id",
 		defaultColumns: ["user", "ip", "createdAt", "lastActiveAt", "revoked"],
 		description: "Активные и завершённые сессии пользователей",
@@ -61,7 +62,7 @@ export const Sessions: CollectionConfig = {
 		{
 			name: "userAgent",
 			type: "text",
-			label: "User Agent",
+			label: "Браузер и устройство",
 			admin: { readOnly: true },
 		},
 		{

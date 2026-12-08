@@ -6,6 +6,7 @@ import { generateSlug } from "../utils/generateSlug.ts";
 
 export const Categories: CollectionConfig = {
 	slug: "categories",
+	labels: { singular: "Категория", plural: "Категории" },
 	admin: {
 		useAsTitle: "name",
 		defaultColumns: ["name", "slug", "isActive", "order"],
@@ -26,12 +27,14 @@ export const Categories: CollectionConfig = {
 		{
 			name: "name",
 			type: "text",
+			label: "Название",
 			required: true,
 			localized: true,
 		},
 		{
 			name: "slug",
 			type: "text",
+			label: "Адрес в ссылке",
 			required: true,
 			unique: true,
 			hooks: {
@@ -44,11 +47,13 @@ export const Categories: CollectionConfig = {
 		{
 			name: "subtitle",
 			type: "text",
+			label: "Подзаголовок",
 			localized: true,
 		},
 		{
 			name: "description",
 			type: "textarea",
+			label: "Описание",
 			localized: true,
 		},
 		{
@@ -60,6 +65,7 @@ export const Categories: CollectionConfig = {
 		{
 			name: "order",
 			type: "number",
+			label: "Порядок",
 			defaultValue: 0,
 			admin: {
 				position: "sidebar",
@@ -68,6 +74,7 @@ export const Categories: CollectionConfig = {
 		{
 			name: "isActive",
 			type: "checkbox",
+			label: "Активен",
 			defaultValue: true,
 			admin: {
 				position: "sidebar",
@@ -76,6 +83,7 @@ export const Categories: CollectionConfig = {
 		{
 			name: "metaTitle",
 			type: "text",
+			label: "Метазаголовок",
 			localized: true,
 			admin: {
 				position: "sidebar",
@@ -84,6 +92,7 @@ export const Categories: CollectionConfig = {
 		{
 			name: "metaDescription",
 			type: "textarea",
+			label: "Метаописание",
 			localized: true,
 			admin: {
 				position: "sidebar",
@@ -92,7 +101,8 @@ export const Categories: CollectionConfig = {
 		{
 			name: "keywords",
 			type: "array",
-			fields: [{ name: "keyword", type: "text" }],
+			label: "Ключевые слова",
+			fields: [{ label: "Ключевое слово", name: "keyword", type: "text" }],
 			admin: {
 				position: "sidebar",
 			},

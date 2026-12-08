@@ -25,9 +25,9 @@ import { isSuperAdmin, isSuperAdminUser } from "../access/isSuperAdmin.ts";
  */
 export const AlertingSettings: GlobalConfig = {
 	slug: "alerting-settings",
-	label: "Error Alerts",
+	label: "Оповещения об ошибках",
 	admin: {
-		group: "System",
+		group: "Система",
 		description:
 			"Журнал ошибок пишется всегда и этими настройками не управляется. " +
 			"Здесь — только то, какие ошибки приходят письмом на адрес из " +

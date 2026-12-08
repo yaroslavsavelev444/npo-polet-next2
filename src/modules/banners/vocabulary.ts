@@ -228,6 +228,15 @@ export const BANNER_CLOSE_METHODS = [
 ] as const;
 export type BannerCloseMethod = (typeof BANNER_CLOSE_METHODS)[number];
 
+export const BANNER_CLOSE_METHOD_LABELS: Record<BannerCloseMethod, string> = {
+	"close-button": "Кнопка закрытия",
+	overlay: "Нажатие за пределами баннера",
+	escape: "Клавиша Esc",
+	cta: "Кнопка действия",
+	link: "Ссылка",
+	navigation: "Переход на другую страницу",
+};
+
 /* --------------------------------------------------------------- ссылки --- */
 
 /**

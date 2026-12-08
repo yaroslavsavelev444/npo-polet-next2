@@ -24,11 +24,12 @@ import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
 
 export const Faq: CollectionConfig = {
 	slug: "faq",
+	labels: { singular: "Вопрос и ответ", plural: "Частые вопросы" },
 
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "order", "isActive", "updatedAt"],
-		group: "Content",
+		group: "Контент",
 		description: "Часто задаваемые вопросы, сгруппированные по темам",
 	},
 
@@ -145,6 +146,7 @@ export const Faq: CollectionConfig = {
 				{
 					name: "answerFeedback",
 					type: "ui",
+					label: "Оценка ответа",
 					admin: {
 						components: {
 							Field: "@/modules/faq/admin/FaqFeedbackField#FaqFeedbackField",

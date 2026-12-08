@@ -20,11 +20,12 @@ import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
  */
 export const Feedbacks: CollectionConfig = {
 	slug: "feedbacks",
+	labels: { singular: "Сообщение обратной связи", plural: "Обратная связь" },
 
 	admin: {
 		useAsTitle: "title",
 		defaultColumns: ["title", "type", "status", "userEmail", "createdAt"],
-		group: "Support",
+		group: "Поддержка",
 		description: "Обращения пользователей: баги, предложения, вопросы",
 	},
 
@@ -107,7 +108,7 @@ export const Feedbacks: CollectionConfig = {
 		{
 			name: "userAgent",
 			type: "text",
-			label: "User-Agent устройства",
+			label: "Браузер и устройство",
 			admin: {
 				readOnly: true,
 				description:

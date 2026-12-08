@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 import {
+	BANNER_CLOSE_METHOD_LABELS,
 	BANNER_CLOSE_METHODS,
 	BANNER_STATE_STATUSES,
 } from "../../modules/banners/vocabulary.ts";
@@ -34,10 +35,13 @@ import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 
 export const BannerStates: CollectionConfig = {
 	slug: "banner-states",
-	labels: { singular: "Banner State", plural: "Banner States" },
+	labels: {
+		singular: "Состояние баннера",
+		plural: "Состояния баннеров",
+	},
 
 	admin: {
-		group: "System",
+		group: "Система",
 		useAsTitle: "id",
 		defaultColumns: [
 			"banner",
@@ -191,7 +195,7 @@ export const BannerStates: CollectionConfig = {
 			type: "select",
 			label: "Как закрыли в последний раз",
 			options: BANNER_CLOSE_METHODS.map((value) => ({
-				label: value,
+				label: BANNER_CLOSE_METHOD_LABELS[value],
 				value,
 			})),
 		},

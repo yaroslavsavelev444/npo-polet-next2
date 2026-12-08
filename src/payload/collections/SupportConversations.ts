@@ -40,12 +40,15 @@ import { ownedByUserOrStaff } from "../access/ownership.ts";
  */
 export const SupportConversations: CollectionConfig = {
 	slug: "support-conversations",
-	labels: { singular: "Support Conversation", plural: "Support Conversations" },
+	labels: {
+		singular: "Диалог поддержки",
+		plural: "Диалоги поддержки",
+	},
 
 	admin: {
 		useAsTitle: "id",
 		defaultColumns: ["user", "status", "assignee", "topic", "lastMessageAt"],
-		group: "Support",
+		group: "Поддержка",
 		description:
 			"Переписка покупателей с менеджерами. Отвечать — в консоли поддержки; " +
 			"здесь записи только для просмотра.",
@@ -269,7 +272,7 @@ export const SupportConversations: CollectionConfig = {
 		{
 			name: "userAgent",
 			type: "text",
-			label: "User-Agent устройства",
+			label: "Браузер и устройство",
 			admin: { readOnly: true },
 		},
 

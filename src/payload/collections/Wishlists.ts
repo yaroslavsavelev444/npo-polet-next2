@@ -6,11 +6,12 @@ import { legacyIdField } from "../fields/legacyId.ts";
 
 export const Wishlists: CollectionConfig = {
 	slug: "wishlists",
+	labels: { singular: "Список избранного", plural: "Списки избранного" },
 
 	admin: {
 		useAsTitle: "user",
 		defaultColumns: ["user", "updatedAt"],
-		group: "Store",
+		group: "Магазин",
 	},
 
 	access: {
@@ -34,6 +35,7 @@ export const Wishlists: CollectionConfig = {
 		{
 			name: "user",
 			type: "relationship",
+			label: "Пользователь",
 			relationTo: "users",
 			required: true,
 			unique: true,
@@ -43,12 +45,14 @@ export const Wishlists: CollectionConfig = {
 		{
 			name: "items",
 			type: "array",
+			label: "Позиции",
 			minRows: 0,
 
 			fields: [
 				{
 					name: "product",
 					type: "relationship",
+					label: "Товар",
 					relationTo: "products",
 					required: true,
 				},
@@ -56,12 +60,14 @@ export const Wishlists: CollectionConfig = {
 				{
 					name: "addedAt",
 					type: "date",
+					label: "Добавлено",
 					defaultValue: () => new Date().toISOString(),
 				},
 
 				{
 					name: "notes",
 					type: "textarea",
+					label: "Заметки",
 					maxLength: 500,
 				},
 			],
@@ -70,6 +76,7 @@ export const Wishlists: CollectionConfig = {
 		{
 			name: "totalItems",
 			type: "number",
+			label: "Всего позиций",
 			admin: {
 				readOnly: true,
 			},

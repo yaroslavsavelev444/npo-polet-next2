@@ -5,9 +5,13 @@ import { legacyIdField } from "../fields/legacyId.ts";
 
 export const UserConsents: CollectionConfig = {
 	slug: "user-consents",
+	labels: {
+		singular: "Согласие пользователя",
+		plural: "Согласия пользователей",
+	},
 
 	admin: {
-		group: "Users",
+		group: "Пользователи",
 		useAsTitle: "consentSlug",
 		defaultColumns: ["user", "consentSlug", "version", "acceptedAt"],
 		description: "Журнал принятых пользователями соглашений",
@@ -75,7 +79,7 @@ export const UserConsents: CollectionConfig = {
 		{
 			name: "userAgent",
 			type: "text",
-			label: "User Agent",
+			label: "Браузер и устройство",
 			admin: { readOnly: true },
 		},
 

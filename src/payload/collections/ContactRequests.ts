@@ -64,7 +64,7 @@ function topicOf(siblingData: unknown): string | undefined {
 
 export const ContactRequests: CollectionConfig = {
 	slug: "contact-requests",
-	labels: { singular: "Contact Request", plural: "Contact Requests" },
+	labels: { singular: "Обращение", plural: "Обращения" },
 
 	admin: {
 		useAsTitle: "name",
@@ -77,7 +77,7 @@ export const ContactRequests: CollectionConfig = {
 			"status",
 			"createdAt",
 		],
-		group: "Support",
+		group: "Поддержка",
 		description:
 			"Сообщения со страницы «Контакты», заявки со страницы «3D-печать» и заявки на недоступные товары",
 	},
@@ -124,7 +124,7 @@ export const ContactRequests: CollectionConfig = {
 			name: "email",
 			type: "email",
 			index: true,
-			label: "Email",
+			label: "Электронная почта",
 			validate: (value, { siblingData }) => {
 				if (!value) {
 					return topicOf(siblingData) === "product" ? true : "Укажите email";
@@ -268,7 +268,7 @@ export const ContactRequests: CollectionConfig = {
 		{
 			name: "userAgent",
 			type: "text",
-			label: "User-Agent устройства",
+			label: "Браузер и устройство",
 			admin: {
 				readOnly: true,
 				description:

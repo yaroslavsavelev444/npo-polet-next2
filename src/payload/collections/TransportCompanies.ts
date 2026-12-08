@@ -5,9 +5,13 @@ import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
 
 const TransportCompanies: CollectionConfig = {
 	slug: "transport-companies",
+	labels: {
+		singular: "Транспортная компания",
+		plural: "Транспортные компании",
+	},
 	admin: {
 		useAsTitle: "name",
-		group: "Shipping",
+		group: "Доставка",
 		defaultColumns: ["name", "isActive", "phone"],
 	},
 	access: {
@@ -30,12 +34,13 @@ const TransportCompanies: CollectionConfig = {
 		afterDelete: [createRevalidateCacheHook("transport-companies")],
 	},
 	fields: [
-		{ name: "name", type: "text", required: true },
-		{ name: "phone", type: "text" },
-		{ name: "website", type: "text" },
+		{ label: "Название", name: "name", type: "text", required: true },
+		{ label: "Телефон", name: "phone", type: "text" },
+		{ label: "Сайт", name: "website", type: "text" },
 		{
 			name: "trackingUrlTemplate",
 			type: "text",
+			label: "Шаблон ссылки для отслеживания",
 			admin: {
 				description:
 					"Шаблон URL для отслеживания, например https://track.ru/{trackingNumber}",
@@ -44,6 +49,7 @@ const TransportCompanies: CollectionConfig = {
 		{
 			name: "isActive",
 			type: "checkbox",
+			label: "Активен",
 			defaultValue: true,
 			index: true,
 			admin: {

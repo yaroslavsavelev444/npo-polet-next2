@@ -4,7 +4,7 @@ import { createRevalidateCacheHook } from "../hooks/revalidateCache.ts";
 
 export const SecuritySolutions: GlobalConfig = {
 	slug: "security-solutions",
-	label: "Solutions for Security Companies",
+	label: "Готовые решения для ЧОП",
 	access: {
 		read: isAdminOrSuperAdmin,
 		update: isAdminOrSuperAdmin,

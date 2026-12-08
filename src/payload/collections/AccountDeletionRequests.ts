@@ -11,8 +11,12 @@ import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
  */
 export const AccountDeletionRequests: CollectionConfig = {
 	slug: "account-deletion-requests",
+	labels: {
+		singular: "Запрос на удаление аккаунта",
+		plural: "Запросы на удаление аккаунтов",
+	},
 	admin: {
-		group: "System",
+		group: "Система",
 		useAsTitle: "subjectReference",
 		defaultColumns: ["status", "scheduledFor", "requestedAt", "executedAt"],
 		description:
@@ -30,6 +34,7 @@ export const AccountDeletionRequests: CollectionConfig = {
 		{
 			name: "user",
 			type: "relationship",
+			label: "Пользователь",
 			relationTo: "users",
 			index: true,
 			admin: { position: "sidebar", readOnly: true },
@@ -37,6 +42,7 @@ export const AccountDeletionRequests: CollectionConfig = {
 		{
 			name: "subjectReference",
 			type: "text",
+			label: "Идентификатор владельца аккаунта",
 			required: true,
 			index: true,
 			admin: {
@@ -47,6 +53,7 @@ export const AccountDeletionRequests: CollectionConfig = {
 		{
 			name: "status",
 			type: "select",
+			label: "Статус",
 			required: true,
 			defaultValue: "pending",
 			index: true,
@@ -62,6 +69,7 @@ export const AccountDeletionRequests: CollectionConfig = {
 		{
 			name: "requestedAt",
 			type: "date",
+			label: "Дата запроса",
 			required: true,
 			index: true,
 			admin: { readOnly: true },
@@ -69,15 +77,27 @@ export const AccountDeletionRequests: CollectionConfig = {
 		{
 			name: "scheduledFor",
 			type: "date",
+			label: "Запланирован на",
 			required: true,
 			index: true,
 			admin: { readOnly: true },
 		},
-		{ name: "cancelledAt", type: "date", admin: { readOnly: true } },
-		{ name: "executedAt", type: "date", admin: { readOnly: true } },
+		{
+			label: "Отменён",
+			name: "cancelledAt",
+			type: "date",
+			admin: { readOnly: true },
+		},
+		{
+			label: "Выполнен",
+			name: "executedAt",
+			type: "date",
+			admin: { readOnly: true },
+		},
 		{
 			name: "executionLeaseUntil",
 			type: "date",
+			label: "Заблокирован до",
 			admin: {
 				readOnly: true,
 				description: "Защита от параллельного выполнения worker-ами",
@@ -86,12 +106,14 @@ export const AccountDeletionRequests: CollectionConfig = {
 		{
 			name: "executionAttempts",
 			type: "number",
+			label: "Попытки выполнения",
 			defaultValue: 0,
 			admin: { readOnly: true },
 		},
 		{
 			name: "lastErrorCode",
 			type: "text",
+			label: "Код последней ошибки",
 			admin: {
 				readOnly: true,
 				description: "Технический код без персональных данных",
@@ -100,6 +122,7 @@ export const AccountDeletionRequests: CollectionConfig = {
 		{
 			name: "retentionJustification",
 			type: "textarea",
+			label: "Основание хранения данных",
 			required: true,
 			defaultValue:
 				"Минимальный журнал исполнения права субъекта данных; персональные данные и связь с аккаунтом удаляются после завершения.",

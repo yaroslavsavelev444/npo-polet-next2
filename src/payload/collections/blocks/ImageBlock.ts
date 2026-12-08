@@ -2,11 +2,13 @@ import type { Block } from "payload";
 
 export const ImageBlock: Block = {
 	slug: "image",
+	labels: { singular: "Изображение", plural: "Изображения" },
 
 	fields: [
 		{
 			name: "image",
 			type: "relationship",
+			label: "Изображение",
 			relationTo: "media",
 			required: true,
 		},
@@ -14,6 +16,7 @@ export const ImageBlock: Block = {
 		{
 			name: "caption",
 			type: "text",
+			label: "Подпись",
 		},
 	],
 };

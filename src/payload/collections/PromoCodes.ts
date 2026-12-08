@@ -30,10 +30,13 @@ export const PromoDiscountTypeValue = {
  */
 export const PromoCodes: CollectionConfig = {
 	slug: "promo-codes",
-	labels: { singular: "Promo Code", plural: "Promo Codes" },
+	labels: {
+		singular: "Промокод",
+		plural: "Промокоды",
+	},
 	admin: {
 		useAsTitle: "code",
-		group: "E-Commerce",
+		group: "Скидки и промокоды",
 		defaultColumns: [
 			"code",
 			"discountType",
@@ -287,12 +290,14 @@ export const PromoCodes: CollectionConfig = {
 		{
 			name: "createdBy",
 			type: "relationship",
+			label: "Кто создал",
 			relationTo: "admins",
 			admin: { readOnly: true, position: "sidebar" },
 		},
 		{
 			name: "updatedBy",
 			type: "relationship",
+			label: "Кто обновил",
 			relationTo: "admins",
 			admin: { readOnly: true, position: "sidebar" },
 		},
