@@ -1,5 +1,8 @@
+import { StaffMailbox as StaffMailbox_e8df13ff2326ce1cdfbe8a6139c3b547 } from '@/modules/order-invoices/admin/StaffMailbox'
 import { CopySpecificationsField as CopySpecificationsField_b6c7e6b030116e4ac71547c82b5abc68 } from '@/payload/fields/CopySpecifications/CopySpecificationsField'
+import { OrderOverview as OrderOverview_33eff22ab8143a70ec019af5973bd0a3 } from '@/modules/order-invoices/admin/OrderOverview'
 import { WorkTitleCell as WorkTitleCell_9d457a9650f93bc99651bb3ea1393057 } from '@/modules/manager-work/admin/WorkCollectionUI'
+import { OrderPaymentStatus as OrderPaymentStatus_33eff22ab8143a70ec019af5973bd0a3 } from '@/modules/order-invoices/admin/OrderOverview'
 import { OrderAnalyticsButton as OrderAnalyticsButton_089db6403a365d8cd9d461900808ae9c } from '@/modules/order-analytics/admin/OrderAnalyticsButton'
 import { WorkListControls as WorkListControls_9d457a9650f93bc99651bb3ea1393057 } from '@/modules/manager-work/admin/WorkCollectionUI'
 import { WorkDocumentRead as WorkDocumentRead_9d457a9650f93bc99651bb3ea1393057 } from '@/modules/manager-work/admin/WorkCollectionUI'
@@ -42,8 +45,11 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "@/modules/order-invoices/admin/StaffMailbox#StaffMailbox": StaffMailbox_e8df13ff2326ce1cdfbe8a6139c3b547,
   "@/payload/fields/CopySpecifications/CopySpecificationsField#CopySpecificationsField": CopySpecificationsField_b6c7e6b030116e4ac71547c82b5abc68,
+  "@/modules/order-invoices/admin/OrderOverview#OrderOverview": OrderOverview_33eff22ab8143a70ec019af5973bd0a3,
   "@/modules/manager-work/admin/WorkCollectionUI#WorkTitleCell": WorkTitleCell_9d457a9650f93bc99651bb3ea1393057,
+  "@/modules/order-invoices/admin/OrderOverview#OrderPaymentStatus": OrderPaymentStatus_33eff22ab8143a70ec019af5973bd0a3,
   "@/modules/order-analytics/admin/OrderAnalyticsButton#OrderAnalyticsButton": OrderAnalyticsButton_089db6403a365d8cd9d461900808ae9c,
   "@/modules/manager-work/admin/WorkCollectionUI#WorkListControls": WorkListControls_9d457a9650f93bc99651bb3ea1393057,
   "@/modules/manager-work/admin/WorkCollectionUI#WorkDocumentRead": WorkDocumentRead_9d457a9650f93bc99651bb3ea1393057,

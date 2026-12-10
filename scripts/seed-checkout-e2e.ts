@@ -382,71 +382,65 @@ async function main() {
 		origins: [],
 	};
 
-	// ── Администратор для проверки админки ──────────────────────────────────
-	// Отдельный аккаунт, а не боевой: пароль боевого неизвестен, и менять его
-	// ради тестов нельзя. Коллекция admins не проходит через OTP-флоу
-	// покупателей, поэтому payload.login здесь достаточно.
-	const { docs: existingAdmins } = await payload.find({
-		collection: "admins",
-		where: { email: { equals: E2E_ADMIN.email } },
-		limit: 1,
-		depth: 0,
-		overrideAccess: true,
-	});
-
-	if (existingAdmins[0]) {
-		await payload.update({
-			collection: "admins",
-			id: (existingAdmins[0] as { id: number }).id,
-			data: { password: E2E_ADMIN.password, role: "admin" },
-			overrideAccess: true,
-		});
-	} else {
-		await payload.create({
-			collection: "admins",
-			data: {
-				email: E2E_ADMIN.email,
-				password: E2E_ADMIN.password,
-				name: "E2E Администратор",
-				role: "admin",
-			},
-			overrideAccess: true,
-		});
-	}
-
-	const adminLogin = await payload.login({
-		collection: "admins",
-		data: { email: E2E_ADMIN.email, password: E2E_ADMIN.password },
-	});
-
+	// Две сессии проверяют блокировку одного заказа разными сотрудниками.
 	const authDir = path.join(ROOT, "tests/e2e/.auth");
 	mkdirSync(authDir, { recursive: true });
 	writeFileSync(
 		path.join(authDir, "state.json"),
 		JSON.stringify(storageState, null, 2),
 	);
-	writeFileSync(
-		path.join(authDir, "admin-state.json"),
-		JSON.stringify(
+	const staffAccounts = [
+		{
+			...E2E_ADMIN,
+			name: "E2E Администратор",
+			state: "admin-state.json",
+		},
+		{
+			email: "e2e.admin.colleague@example.test",
+			password: "E2e-Admin-Colleague-2026!",
+			name: "E2E Коллега",
+			state: "admin-colleague-state.json",
+		},
+	];
+	for (const { email, password, name, state } of staffAccounts) {
+		await upsert(
+			payload,
+			"admins",
+			{ email: { equals: email } },
 			{
-				cookies: [
-					{
-						name: "payload-token",
-						value: String(adminLogin.token),
-						domain: hostname,
-						path: "/",
-						expires: Math.floor(Date.now() / 1000) + 7 * 24 * 3600,
-						httpOnly: true,
-						secure: false,
-						sameSite: "Lax" as const,
-					},
-				],
-				origins: [],
+				email,
+				password,
+				name,
+				role: "admin",
 			},
-			null,
-			2,
-		),
-	);
+		);
+		const login = await payload.login({
+			collection: "admins",
+			data: { email, password },
+		});
+		writeFileSync(
+			path.join(authDir, state),
+			JSON.stringify(
+				{
+					cookies: [
+						{
+							name: "payload-token",
+							value: String(login.token),
+							domain: hostname,
+							path: "/",
+							expires: Math.floor(Date.now() / 1000) + 7 * 24 * 3600,
+							httpOnly: true,
+							secure: false,
+							sameSite: "Lax",
+						},
+					],
+					origins: [],
+				},
+				null,
+				2,
+			),
+		);
+	}
 	writeFileSync(
 		path.join(authDir, "fixtures.json"),
 		JSON.stringify(

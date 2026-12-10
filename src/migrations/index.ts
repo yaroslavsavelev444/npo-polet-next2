@@ -1,3 +1,4 @@
+import * as migration_20261210_120000_order_invoices from "./20261210_120000_order_invoices.ts";
 import * as migration_20260708_081550_initial from "./20260708_081550_initial.ts";
 import * as migration_20260710_085725 from "./20260710_085725.ts";
 import * as migration_20260710_100518_drop_legacy_audit_columns from "./20260710_100518_drop_legacy_audit_columns.ts";
@@ -246,5 +247,10 @@ export const migrations = [
 		up: migration_20261208_120000_manager_work_read_state.up,
 		down: migration_20261208_120000_manager_work_read_state.down,
 		name: "20261208_120000_manager_work_read_state",
+	},
+	{
+		up: migration_20261210_120000_order_invoices.up,
+		down: migration_20261210_120000_order_invoices.down,
+		name: "20261210_120000_order_invoices",
 	},
 ];

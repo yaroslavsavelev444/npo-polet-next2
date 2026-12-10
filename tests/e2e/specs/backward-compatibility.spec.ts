@@ -145,6 +145,9 @@ test.describe("админка", () => {
 
 		const order = readOrder(LEGACY_SINGLE_LINE);
 		await page.goto(`/admin/collections/orders/${order.id}`);
+		await page
+			.getByRole("button", { name: "Редактирование", exact: true })
+			.click();
 
 		await expect(page.locator("#field-orderNumber")).toHaveValue(
 			LEGACY_SINGLE_LINE,
@@ -164,6 +167,9 @@ test.describe("админка", () => {
 	}) => {
 		const order = readOrder(LEGACY_SPLIT_FIELDS);
 		await page.goto(`/admin/collections/orders/${order.id}`);
+		await page
+			.getByRole("button", { name: "Редактирование", exact: true })
+			.click();
 
 		await expect(page.getByLabel("Город")).toHaveValue("Калуга", {
 			timeout: 30_000,
@@ -183,7 +189,7 @@ test.describe("админка", () => {
 		// Sec-Fetch-Site (защита от CSRF, см. extractJWT). Браузер эти
 		// заголовки шлёт сам, а API-клиент Playwright — нет.
 		const response = await request.get(`/api/orders/${order.id}?depth=0`, {
-			headers: { Origin: "http://localhost:3000" },
+			headers: { Origin: process.env.E2E_BASE_URL ?? "http://localhost:3000" },
 		});
 
 		expect(response.status()).toBe(200);

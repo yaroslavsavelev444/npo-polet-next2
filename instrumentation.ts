@@ -20,6 +20,16 @@ export async function register() {
 		"./src/services/observability/alert-worker.ts"
 	);
 	startAlertWorker();
+
+	if (
+		process.env.ORDER_INVOICE_MAIL_KEYS &&
+		process.env.NEXT_PHASE !== "phase-production-build"
+	) {
+		const { startInvoiceArchiveWorker } = await import(
+			"./src/modules/order-invoices/server/archive-worker.ts"
+		);
+		startInvoiceArchiveWorker();
+	}
 }
 
 /**

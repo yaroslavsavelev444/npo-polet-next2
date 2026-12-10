@@ -1,4 +1,4 @@
-import type { Order } from "@/payload-types";
+import type { Order } from "../../../../payload-types.ts";
 
 /**
  * Человекочитаемые подписи способов оплаты. Вынесено в отдельный модуль, т.к.

@@ -7,6 +7,8 @@ import type {
 import type { Order } from "../../../payload-types.ts";
 import { workListFilter } from "../../modules/manager-work/server/list-filter.ts";
 import { orderAnalyticsEndpoint } from "../../modules/order-analytics/server/endpoint.ts";
+import { downloadOrderInvoice } from "../../modules/order-invoices/server/download.ts";
+import { PAYMENT_STATUS_LABELS } from "../../modules/orders/lib/labels.ts";
 import {
 	type OrderContactPreference,
 	resolveOrderContact,
@@ -341,7 +343,7 @@ export const Orders: CollectionConfig = {
 	},
 
 	// Данные страницы аналитики; своя проверка прав внутри (см. шапку эндпоинта).
-	endpoints: [orderAnalyticsEndpoint],
+	endpoints: [orderAnalyticsEndpoint, downloadOrderInvoice],
 
 	access: {
 		// Покупатель видит только свои заказы, персонал — все.
@@ -528,6 +530,15 @@ export const Orders: CollectionConfig = {
 
 	fields: [
 		{
+			name: "orderOverview",
+			type: "ui",
+			admin: {
+				components: {
+					Field: "@/modules/order-invoices/admin/OrderOverview#OrderOverview",
+				},
+			},
+		},
+		{
 			name: "orderNumber",
 			type: "text",
 			label: "Номер заказа",
@@ -565,6 +576,18 @@ export const Orders: CollectionConfig = {
 			index: true,
 			options: orderStatusOptions,
 			admin: { position: "sidebar" },
+		},
+
+		{
+			name: "orderPaymentStatus",
+			type: "ui",
+			admin: {
+				position: "sidebar",
+				components: {
+					Field:
+						"@/modules/order-invoices/admin/OrderOverview#OrderPaymentStatus",
+				},
+			},
 		},
 
 		// ── Связь по заказу ────────────────────────────────────────────────────
@@ -955,7 +978,7 @@ export const Orders: CollectionConfig = {
 				{
 					name: "method",
 					type: "select",
-					label: "Способ доставки",
+					label: "Способ оплаты",
 					required: true,
 					options: [
 						{
@@ -978,12 +1001,10 @@ export const Orders: CollectionConfig = {
 					label: "Статус",
 					defaultValue: "pending",
 					index: true,
-					options: [
-						{ label: "Ожидает", value: "pending" },
-						{ label: "Оплачен", value: "paid" },
-						{ label: "Ошибка", value: "failed" },
-						{ label: "Возврат", value: "refunded" },
-					],
+					admin: { className: "order-native-payment-status" },
+					options: Object.entries(PAYMENT_STATUS_LABELS).map(
+						([value, label]) => ({ value, label }),
+					),
 				},
 				{
 					label: "Идентификатор операции",

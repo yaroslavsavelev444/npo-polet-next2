@@ -14,6 +14,7 @@ interface EmailLayoutOptions {
 	previewText?: string;
 	/** Готовый HTML тела. Экранирование — забота шаблона. */
 	bodyHtml: string;
+	footerText?: string;
 }
 
 const BRAND_COLOR = "#FF4500"; // совпадает с --primary из theme.css
@@ -28,6 +29,7 @@ const COMPANY_NAME = "НПО Полёт";
 export function renderEmailLayout({
 	previewText,
 	bodyHtml,
+	footerText = "Автоматическое уведомление системы НПО Полёт. Отвечать на это письмо не нужно.",
 }: EmailLayoutOptions): string {
 	return `<!DOCTYPE html>
 <html lang="ru">
@@ -54,7 +56,7 @@ export function renderEmailLayout({
             </tr>
             <tr>
               <td style="padding:16px 32px;background-color:#FAFAFB;color:#71717A;font-size:12px;">
-                Автоматическое уведомление системы ${COMPANY_NAME}. Отвечать на это письмо не нужно.
+                ${escapeHtml(footerText)}
               </td>
             </tr>
           </table>

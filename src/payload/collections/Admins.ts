@@ -60,6 +60,10 @@ export const Admins: CollectionConfig = {
 			name: "role",
 			type: "select",
 			label: "Роль",
+			access: {
+				update: ({ req }) =>
+					req.user?.collection === "admins" && req.user?.role === "superadmin",
+			},
 			required: true,
 			defaultValue: "admin",
 			options: [
@@ -103,6 +107,15 @@ export const Admins: CollectionConfig = {
 					},
 				},
 			],
+		},
+		{
+			name: "corporateMail",
+			type: "ui",
+			admin: {
+				components: {
+					Field: "@/modules/order-invoices/admin/StaffMailbox#StaffMailbox",
+				},
+			},
 		},
 	],
 };
