@@ -10,16 +10,16 @@ import { getWorkOverview, markWorkRead } from "../server/unread";
 async function staffSession() {
 	const payload = await getPayloadInstance();
 	const { user } = await payload.auth({ headers: await headers() });
-	if (user?.collection !== "admins" || !isStaffRole(user.role)) {
-		throw new Error("Сессия сотрудника недоступна");
-	}
+	if (user?.collection !== "admins" || !isStaffRole(user.role)) return null;
 	return { db: drizzleOf(payload), adminId: Number(user.id) };
 }
 
 export async function loadManagerWork(
 	visible: { section: WorkSection; ids: number[] } | null,
 ) {
-	const { db, adminId } = await staffSession();
+	const session = await staffSession();
+	if (!session) return null;
+	const { db, adminId } = session;
 	const canReadIds =
 		visible &&
 		isWorkSection(visible.section) &&
@@ -42,7 +42,9 @@ export async function acknowledgeManagerWork(
 	recordId: number,
 	sequence = 1,
 ) {
-	const { db, adminId } = await staffSession();
+	const session = await staffSession();
+	if (!session) throw new Error("Сессия сотрудника недоступна");
+	const { db, adminId } = session;
 	if (expectedAdminId !== adminId) {
 		throw new Error("Сессия сотрудника изменилась");
 	}

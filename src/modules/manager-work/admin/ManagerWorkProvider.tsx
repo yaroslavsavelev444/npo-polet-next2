@@ -14,7 +14,7 @@ import type { WorkSection } from "../sections";
 import { loadManagerWork } from "./actions";
 
 type VisibleRows = { section: WorkSection; ids: number[] };
-type Snapshot = Awaited<ReturnType<typeof loadManagerWork>> & {
+type Snapshot = NonNullable<Awaited<ReturnType<typeof loadManagerWork>>> & {
 	visible: VisibleRows | null;
 };
 
@@ -27,11 +27,17 @@ const WorkContext = createContext<{
 } | null>(null);
 
 export function ManagerWorkProvider({ children }: { children: ReactNode }) {
-	const { user } = useAuth();
+	const { user, token } = useAuth();
 	const adminId = user?.collection === "admins" ? Number(user.id) : null;
 	const pathname = usePathname();
 	const [visible, setVisible] = useState<VisibleRows | null>(null);
 	const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+	const [pausedSession, setPausedSession] = useState<{
+		adminId: number;
+		token: string | undefined;
+	} | null>(null);
+	const pollingPaused =
+		pausedSession?.adminId === adminId && pausedSession.token === token;
 	const [revision, setRevision] = useState(0);
 	const refresh = useCallback(() => setRevision((value) => value + 1), []);
 	const registerRows = useCallback((rows: VisibleRows) => {
@@ -43,7 +49,7 @@ export function ManagerWorkProvider({ children }: { children: ReactNode }) {
 	// последний подтверждённый счётчик, а результаты старого запроса игнорируются.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: маршрут и ревизия запускают повторную сверку
 	useEffect(() => {
-		if (!adminId) return;
+		if (!adminId || pollingPaused) return;
 		let disposed = false;
 		let inFlight = false;
 		const load = async () => {
@@ -51,7 +57,12 @@ export function ManagerWorkProvider({ children }: { children: ReactNode }) {
 			inFlight = true;
 			try {
 				const result = await loadManagerWork(visible);
-				if (!disposed && result.adminId === adminId) {
+				if (disposed) return;
+				if (!result) {
+					setPausedSession({ adminId, token });
+					return;
+				}
+				if (result.adminId === adminId) {
 					setSnapshot({ ...result, visible });
 				}
 			} catch {
@@ -72,7 +83,7 @@ export function ManagerWorkProvider({ children }: { children: ReactNode }) {
 			window.removeEventListener("online", load);
 			window.removeEventListener("focus", load);
 		};
-	}, [adminId, visible, pathname, revision]);
+	}, [adminId, token, pollingPaused, visible, pathname, revision]);
 
 	const current = snapshot?.adminId === adminId ? snapshot : null;
 	return (
