@@ -135,6 +135,13 @@ const nextConfig: NextConfig = {
 		serverSourceMaps: true,
 	},
 
+	outputFileTracingIncludes: {
+		"/api/cart/calculation": [
+			"./src/modules/cart/pdf/fonts/*.ttf",
+			"./public/brand/polet-logo-black.png",
+		],
+	},
+
 	serverExternalPackages: [
 		"esbuild",
 		"esbuild-register",

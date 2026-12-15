@@ -19,7 +19,10 @@ import {
 	notifyOrderCancelled,
 	notifyOrderStatusChanged,
 } from "../../services/notifications/notifyOrderStatusChanged.ts";
-import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
+import {
+	isAdminOrSuperAdmin,
+	isStaffRole,
+} from "../access/isAdminOrSuperAdmin.ts";
 import { ownedByUserOrStaff } from "../access/ownership.ts";
 import { legacyIdField } from "../fields/legacyId.ts";
 import { shiftProductPurchases } from "../services/product-counters.db.ts";
@@ -1018,6 +1021,11 @@ export const Orders: CollectionConfig = {
 					name: "invoiceFile",
 					type: "relationship",
 					relationTo: "media",
+					access: {
+						read: ({ req }) =>
+							req.user?.collection === "admins" && isStaffRole(req.user.role),
+					},
+					admin: { readOnly: true },
 				},
 			],
 		},

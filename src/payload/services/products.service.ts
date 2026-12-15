@@ -287,7 +287,7 @@ function buildCatalogContext(
  * Документы по id в заданном порядке. Условие публикации повторено и здесь:
  * между выборкой id и этой выборкой товар могли снять с публикации.
  */
-async function fetchProductsByIds(ids: number[]): Promise<Product[]> {
+export async function fetchProductsByIds(ids: number[]): Promise<Product[]> {
 	if (ids.length === 0) return [];
 	const payload = await getPayloadInstance();
 	const { docs } = await payload.find({

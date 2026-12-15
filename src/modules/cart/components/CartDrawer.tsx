@@ -351,8 +351,7 @@ export function CartDrawer({ categories }: Props) {
 
 					{view && items.length > 0 && (
 						<CartSummary
-							summary={view.summary}
-							isValid={view.validation.isValid}
+							view={view}
 							isStale={isMutating}
 							isGuest={isGuest}
 							isCheckingOut={isCheckingOut}

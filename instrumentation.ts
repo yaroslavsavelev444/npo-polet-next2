@@ -21,14 +21,11 @@ export async function register() {
 	);
 	startAlertWorker();
 
-	if (
-		process.env.ORDER_INVOICE_MAIL_KEYS &&
-		process.env.NEXT_PHASE !== "phase-production-build"
-	) {
-		const { startInvoiceArchiveWorker } = await import(
+	if (process.env.NEXT_PHASE !== "phase-production-build") {
+		const { startOrderDocumentWorker } = await import(
 			"./src/modules/order-invoices/server/archive-worker.ts"
 		);
-		startInvoiceArchiveWorker();
+		startOrderDocumentWorker();
 	}
 }
 

@@ -95,8 +95,8 @@ export function OrderDetailContent({
 				/>
 			</div>
 
-			{detail.attachments.length > 0 && (
-				<OrderAttachments attachments={detail.attachments} />
+			{detail.documents.length > 0 && (
+				<OrderAttachments documents={detail.documents} />
 			)}
 
 			<OrderPriceSummary

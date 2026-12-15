@@ -1,6 +1,11 @@
 "use server";
 
 import { headers } from "next/headers";
+import {
+	changeDocumentPublication,
+	listStaffDocuments,
+	uploadClosingDocument,
+} from "@/modules/order-documents/server/staff-documents";
 import { drizzleOf } from "@/modules/support-chat/server/db";
 import { isStaffRole } from "@/payload/access/isAdminOrSuperAdmin";
 import { getPayloadInstance } from "@/payload/services/getPayload";
@@ -55,7 +60,12 @@ export async function loadOrderOverview(id: number) {
 export async function loadOrderInvoices(id: number) {
 	return invoiceAction("list", async () => {
 		const { db, actor } = await staffSession();
-		return listInvoices(db, recordId(id), actor);
+		const orderId = recordId(id);
+		const [invoiceData, documents] = await Promise.all([
+			listInvoices(db, orderId, actor),
+			listStaffDocuments(db, orderId),
+		]);
+		return { ...invoiceData, documents };
 	});
 }
 
@@ -144,5 +154,35 @@ export async function checkStaffMailbox(id: number, test: boolean) {
 	return invoiceAction("mailbox-check", async () => {
 		const { payload, actor } = await mailboxSession();
 		return checkMailbox(payload, actor.id, recordId(id), test === true);
+	});
+}
+
+export async function attachClosingDocument(id: number, form: FormData) {
+	return invoiceAction("document-upload", async () => {
+		const { payload, actor } = await staffSession();
+		return uploadClosingDocument(payload, actor.id, recordId(id), form);
+	});
+}
+
+export async function updateDocumentPublication(
+	id: number,
+	documentId: string,
+	operation: string,
+) {
+	return invoiceAction("document-publication", async () => {
+		const { payload, actor } = await staffSession();
+		if (
+			operation !== "publish" &&
+			operation !== "revoke" &&
+			operation !== "delete"
+		)
+			throw new InvoiceError("Неизвестная операция.");
+		return changeDocumentPublication(
+			payload,
+			actor.id,
+			recordId(id),
+			invoiceId(documentId),
+			operation,
+		);
 	});
 }

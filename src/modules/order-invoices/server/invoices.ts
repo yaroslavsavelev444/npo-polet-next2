@@ -3,6 +3,16 @@ import type { Payload } from "payload";
 import { z } from "zod";
 import { renderOrderInvoice } from "../../../services/email/templates/orders/order-invoice.template.ts";
 import {
+	assertOrderEditable,
+	orderMailData,
+} from "../../order-documents/server/order.ts";
+import {
+	documentHead,
+	flushDocumentNotifications,
+	newerInvoicePublished,
+	publishAcceptedInvoice,
+} from "../../order-documents/server/publication.ts";
+import {
 	drizzleOf,
 	type Executor,
 	iso,
@@ -22,83 +32,21 @@ import {
 } from "./staff.ts";
 import {
 	buildMessage,
+	classifyImap,
 	classifySmtp,
 	findOrSaveSent,
 	sendMessage,
 } from "./transport.ts";
 
 export const SENT_SETTLE_MS = 15_000;
+const legacyImapError =
+	"Яндекс не подтвердил сохранение копии в «Отправленных».";
+// Give exhausted pre-fix attempts one more IMAP-only pass with the new lookup.
+export const canRetryArchiveAutomatically = sql`(
+	a.imap_attempts < 3 OR (a.imap_attempts = 3 AND a.imap_status = 'failed'
+		AND a.imap_error = ${legacyImapError})
+)`;
 const staleSending = sql`interval '10 minutes'`;
-const snapshot = sql`md5(jsonb_build_array(
-	(SELECT jsonb_object_agg(key, value) FROM jsonb_each(to_jsonb(o))
-	 WHERE key LIKE 'pricing_%' OR key LIKE 'company_info_%' OR key LIKE 'recipient_%'
-		OR key LIKE 'delivery_address_%'
-		OR key IN ('order_number', 'payment_method', 'delivery_method',
-			'delivery_include_shipping_in_invoice', 'delivery_transport_company_id', 'delivery_pickup_point_id')),
-	(SELECT jsonb_agg(to_jsonb(item) ORDER BY item._order) FROM orders_items item WHERE item._parent_id = o.id)
-)::text)`;
-
-type OrderMailData = {
-	order_number: string;
-	recipient_email: string | null;
-	version: string;
-	snapshot: string;
-	status: string;
-	payment_status: string | null;
-	payment_method: string | null;
-	payment_paid_at: Date | null;
-};
-
-async function orderMailData(
-	db: Executor,
-	orderId: number,
-	lock = false,
-): Promise<OrderMailData> {
-	const [order] = await rows<OrderMailData>(
-		db,
-		sql`
-		SELECT o.order_number, o.recipient_email, o.status, o.payment_status,
-			o.payment_method, o.payment_paid_at, o.updated_at::text AS version, ${snapshot} AS snapshot
-		FROM orders o WHERE o.id = ${orderId} ${lock ? sql`FOR UPDATE OF o` : sql``}
-	`,
-	);
-	if (!order) throw new InvoiceError("Заказ не найден.");
-	return order;
-}
-
-async function assertOrderEditable(
-	payload: Payload,
-	db: Executor,
-	orderId: number,
-	actorId: number,
-) {
-	const locking = payload.collections.orders.config.lockDocuments;
-	if (locking === false || !payload.collections["payload-locked-documents"])
-		return;
-
-	const duration = typeof locking === "object" ? locking.duration : 300;
-	const [lock] = await rows<{ admin_id: number | null }>(
-		db,
-		sql`
-		SELECT editor.admins_id AS admin_id
-		FROM payload_locked_documents locked
-		JOIN payload_locked_documents_rels document ON document.parent_id = locked.id
-			AND document.path = 'document' AND document.orders_id = ${orderId}
-		LEFT JOIN payload_locked_documents_rels editor ON editor.parent_id = locked.id
-			AND editor.path = 'user'
-		WHERE locked.updated_at >= statement_timestamp() - (${duration} * interval '1 second')
-		ORDER BY locked.updated_at DESC, locked.id DESC
-		LIMIT 1
-		FOR SHARE OF locked
-	`,
-	);
-	if (lock && lock.admin_id !== actorId) {
-		throw new InvoiceError(
-			"Заказ редактирует другой сотрудник. Счета доступны только для просмотра.",
-		);
-	}
-}
-
 type SmtpStatus = "sending" | "accepted" | "failed" | "unknown";
 type ImapStatus = "pending" | "saving" | "saved" | "failed";
 type Invoice = {
@@ -111,6 +59,16 @@ type Invoice = {
 	uploaded_at: Date | string;
 	deleted_at: Date | string | null;
 	order_snapshot: string;
+	confirmation_sequence: string | null;
+	publication_sequence: string | null;
+	upload_owner_version: number;
+	publication_owner_id: number | null;
+	publication_owner_version: number | null;
+	publication_snapshot: string | null;
+	revoked_at: Date | string | null;
+	revoked_by: number | null;
+	document_head: boolean | null;
+	superseded: boolean;
 };
 type Attempt = {
 	id: string;
@@ -162,8 +120,11 @@ export async function listInvoices(
 		rows<Invoice>(
 			db,
 			sql`
-			SELECT id, name, mime, size, uploaded_by, uploader_name, uploaded_at, deleted_at, order_snapshot
-			FROM order_invoices WHERE order_id = ${orderId} ORDER BY uploaded_at DESC, id
+			SELECT id, name, mime, size, uploaded_by, uploader_name, uploaded_at, deleted_at, order_snapshot,
+				publication_sequence, publication_owner_id, publication_owner_version, publication_snapshot,
+				revoked_at, revoked_by, upload_owner_version, ${documentHead} AS document_head,
+				${newerInvoicePublished} AS superseded
+			FROM order_invoices i WHERE order_id = ${orderId} AND kind = 'invoice' ORDER BY uploaded_at DESC, id
 		`,
 		),
 		rows<Attempt>(
@@ -193,9 +154,43 @@ export async function listInvoices(
 			: null,
 		canSend: Boolean(recipient && mailboxCanSend(mailbox)),
 		files: files.map(
-			({ order_snapshot, uploaded_at, deleted_at, ...file }) => ({
+			({
+				order_snapshot,
+				uploaded_at,
+				deleted_at,
+				revoked_at,
+				publication_sequence,
+				publication_owner_id,
+				publication_owner_version,
+				publication_snapshot,
+				document_head,
+				upload_owner_version,
+				...file
+			}) => ({
 				...file,
-				stale: order_snapshot !== order.snapshot,
+				stale: (publication_snapshot ?? order_snapshot) !== order.snapshot,
+				publication: (revoked_at
+					? "revoked"
+					: upload_owner_version !== order.document_owner_version
+						? "review"
+						: !publication_sequence
+							? "draft"
+							: !publication_owner_id ||
+									publication_owner_id !== order.user_id ||
+									publication_owner_version !== order.document_owner_version
+								? "review"
+								: document_head
+									? publication_snapshot === order.snapshot
+										? "current"
+										: "needs-review"
+									: "history") as
+					| "revoked"
+					| "draft"
+					| "review"
+					| "current"
+					| "needs-review"
+					| "history",
+				revokedAt: iso(revoked_at),
 				uploaded_at: iso(uploaded_at),
 				deleted: deleted_at !== null,
 				attempts: (byInvoice.get(file.id) ?? []).map((attempt) => ({
@@ -224,9 +219,9 @@ export async function uploadInvoice(
 			db,
 			sql`
 			INSERT INTO order_invoices
-				(id, order_id, name, mime, size, content, digest, order_snapshot, uploaded_by, uploader_name)
+				(id, order_id, name, mime, size, content, digest, order_snapshot, uploaded_by, uploader_name, upload_owner_version)
 			VALUES (${id}, ${orderId}, ${validated.name}, ${validated.mime},
-				${validated.size}, ${validated.content}, ${validated.digest}, ${order.snapshot}, ${actor.id}, ${actor.name})
+				${validated.size}, ${validated.content}, ${validated.digest}, ${order.snapshot}, ${actor.id}, ${actor.name}, ${order.document_owner_version})
 			ON CONFLICT (id) DO NOTHING RETURNING id
 		`,
 		);
@@ -234,7 +229,7 @@ export async function uploadInvoice(
 		const [previous] = await rows(
 			db,
 			sql`
-			SELECT id FROM order_invoices WHERE id = ${id} AND order_id = ${orderId}
+			SELECT id FROM order_invoices WHERE id = ${id} AND order_id = ${orderId} AND kind = 'invoice'
 				AND uploaded_by = ${actorId} AND deleted_at IS NULL
 				AND digest = ${validated.digest} AND name = ${validated.name}
 		`,
@@ -258,7 +253,7 @@ export async function deleteInvoice(
 		const [file] = await rows<{ id: string }>(
 			db,
 			sql`
-			SELECT id FROM order_invoices WHERE id = ${id} AND order_id = ${orderId} FOR UPDATE
+			SELECT id FROM order_invoices WHERE id = ${id} AND order_id = ${orderId} AND kind = 'invoice' FOR UPDATE
 		`,
 		);
 		if (!file) throw new InvoiceError("Счёт не найден в этом заказе.");
@@ -315,6 +310,7 @@ type PreparedMessage = {
 	revision: string;
 	recipient: string;
 	snapshot: string;
+	ownerVersion: number;
 	raw: Buffer;
 };
 
@@ -341,7 +337,8 @@ export async function sendInvoice(
 			const [file] = await rows<Invoice & { content: Buffer; digest: string }>(
 				tx,
 				sql`
-			SELECT * FROM order_invoices WHERE id = ${data.fileId} AND order_id = ${orderId}
+			SELECT i.*, ${documentHead} AS document_head, ${newerInvoicePublished} AS superseded FROM order_invoices i
+			WHERE id = ${data.fileId} AND order_id = ${orderId} AND kind = 'invoice'
 				AND deleted_at IS NULL FOR UPDATE
 		`,
 			);
@@ -354,6 +351,19 @@ export async function sendInvoice(
 		`,
 			);
 			if (known) return { id: known.id, status: known.smtp_status };
+			if (
+				file.revoked_at ||
+				file.superseded ||
+				file.upload_owner_version !== order.document_owner_version ||
+				(file.publication_sequence &&
+					(!file.document_head ||
+						file.publication_owner_id !== order.user_id ||
+						file.publication_owner_version !== order.document_owner_version))
+			) {
+				throw new InvoiceError(
+					"Эта версия недоступна для отправки. Загрузите новый счёт.",
+				);
+			}
 			const [latest] = await rows<Attempt>(
 				tx,
 				sql`
@@ -386,7 +396,10 @@ export async function sendInvoice(
 					"Данные заказа изменились. Проверьте адрес и счёт перед повторным подтверждением.",
 				);
 			}
-			if (file.order_snapshot !== order.snapshot && !data.staleConfirmed) {
+			if (
+				(file.publication_snapshot ?? file.order_snapshot) !== order.snapshot &&
+				!data.staleConfirmed
+			) {
 				throw new InvoiceError(
 					"После загрузки счёта заказ изменился. Проверьте документ.",
 				);
@@ -427,22 +440,37 @@ export async function sendInvoice(
 					},
 				],
 			});
-			await tx.execute(sql`
+			const [attempt] = await rows<{ confirmation_sequence: string }>(
+				tx,
+				sql`
 			INSERT INTO order_invoice_attempts (
 				id, invoice_id, sender_id, sender_name, sender_email, recipient_email,
-				order_version, order_snapshot, subject, comment, message_id, created_at, smtp_status, raw_message
+				order_version, order_snapshot, subject, comment, message_id, created_at, smtp_status, raw_message,
+				document_owner_id, document_owner_version
 			) VALUES (
 				${id}, ${file.id}, ${actor.id}, ${actor.name}, ${mailbox.email}, ${recipient},
 				${order.version}::timestamptz, ${order.snapshot}, ${content.subject}, ${comment || null}, ${messageId},
-				clock_timestamp(), 'sending', ${raw}
-			)
-		`);
+				clock_timestamp(), 'sending', ${raw}, ${order.user_id}, ${order.document_owner_version}
+			) RETURNING confirmation_sequence
+		`,
+			);
+			if (!file.confirmation_sequence) {
+				await tx.execute(sql`
+					UPDATE order_invoices SET confirmation_sequence = ${attempt.confirmation_sequence},
+						version_number = (
+							SELECT COALESCE(max(version_number), 0) + 1 FROM order_invoices
+							WHERE order_id = ${orderId} AND kind = 'invoice'
+						)
+					WHERE id = ${file.id}
+				`);
+			}
 			return {
 				id,
 				sender: mailbox.email,
 				revision: mailbox.revision,
 				recipient,
 				snapshot: order.snapshot,
+				ownerVersion: order.document_owner_version,
 				raw,
 			};
 		},
@@ -454,6 +482,7 @@ export async function sendInvoice(
 	try {
 		const current = await orderMailData(db, orderId);
 		if (
+			current.document_owner_version !== prepared.ownerVersion ||
 			current.snapshot !== prepared.snapshot ||
 			orderMailAddress(current.recipient_email) !== prepared.recipient
 		) {
@@ -504,6 +533,7 @@ export async function sendInvoice(
 		// Повторяется только локальная транзакция.
 		persistSmtp(payload, orderId, prepared.id, outcome),
 	);
+	if (outcome.status === "accepted") await flushDocumentNotifications(db);
 	return { id: prepared.id, status: outcome.status, paymentUpdate };
 }
 
@@ -524,6 +554,7 @@ async function persistSmtp(
 		const [record] = await rows<{
 			order_version: string;
 			order_snapshot: string;
+			document_owner_version: number | null;
 		}>(
 			db,
 			sql`
@@ -540,13 +571,15 @@ async function persistSmtp(
 				raw_message = CASE WHEN ${recovered} OR ${outcome.status} = 'failed' THEN NULL ELSE a.raw_message END
 			WHERE a.id = ${id} AND a.smtp_status IN ('sending', 'unknown')
 			  AND EXISTS (SELECT 1 FROM order_invoices i WHERE i.id = a.invoice_id AND i.order_id = ${orderId})
-			RETURNING a.order_version::text AS order_version, a.order_snapshot
+			RETURNING a.order_version::text AS order_version, a.order_snapshot, a.document_owner_version
 		`,
 		);
+		if (outcome.status !== "accepted" || !record) return;
+		const isCurrent = await publishAcceptedInvoice(db, id);
 		if (
-			outcome.status !== "accepted" ||
-			!record ||
+			!isCurrent ||
 			!canMoveToPaymentPending(order) ||
+			order.document_owner_version !== record.document_owner_version ||
 			order.version !== record.order_version ||
 			order.snapshot !== record.order_snapshot
 		)
@@ -583,11 +616,13 @@ export async function archiveInvoice(
 			sender_email: string;
 			message_id: string;
 			raw_message: Buffer | null;
+			mail_date: Date | string;
 			lease: string;
 		}>(
 			tx,
 			sql`
-		UPDATE order_invoice_attempts a SET imap_status = 'saving', imap_started_at = clock_timestamp(),
+		UPDATE order_invoice_attempts a SET imap_status = 'saving', imap_error = NULL,
+			imap_started_at = clock_timestamp(),
 			imap_attempts = a.imap_attempts + CASE WHEN ${automatic} THEN 1 ELSE 0 END
 		FROM order_invoices i
 		WHERE a.id = ${id} AND a.invoice_id = i.id AND i.order_id = ${orderId}
@@ -599,9 +634,10 @@ export async function archiveInvoice(
 					AND a.sent_at <= now() - (${SENT_SETTLE_MS} * interval '1 millisecond'))
 			)
 			AND a.imap_status IS DISTINCT FROM 'saved'
-			AND (NOT ${automatic} OR a.imap_attempts < 3)
+			AND (NOT ${automatic} OR ${canRetryArchiveAutomatically})
 			AND (a.imap_started_at IS NULL OR a.imap_started_at < now() - interval '1 minute')
-		RETURNING a.sender_email, a.message_id, a.raw_message, a.imap_started_at::text AS lease
+		RETURNING a.sender_email, a.message_id, a.raw_message,
+			COALESCE(a.sent_at, a.created_at) AS mail_date, a.imap_started_at::text AS lease
 	`,
 		);
 	});
@@ -632,10 +668,12 @@ export async function archiveInvoice(
 					db,
 					sql`
 				SELECT id FROM order_invoice_attempts WHERE id = ${id} AND raw_message IS NOT NULL
+					AND imap_status = 'saving' AND imap_started_at = ${attempt.lease}::timestamptz
 			`,
 				);
 				if (!available) throw new InvoiceError("Копия письма уже недоступна.");
 			},
+			new Date(attempt.mail_date),
 		);
 		if (recover && found) {
 			const paymentUpdate = await persistSmtp(
@@ -645,6 +683,7 @@ export async function archiveInvoice(
 				{ status: "accepted", message: null },
 				actorId,
 			);
+			await flushDocumentNotifications(db);
 			return {
 				message:
 					"Письмо найдено в «Отправленных». Результат подтверждён без повторной отправки.",
@@ -657,10 +696,7 @@ export async function archiveInvoice(
 				? "Письмо не найдено в «Отправленных». Результат отправки остаётся неизвестным."
 				: "Копия письма недоступна.";
 	} catch (error) {
-		message =
-			error instanceof InvoiceError
-				? error.message
-				: "Яндекс не подтвердил сохранение копии в «Отправленных».";
+		message = classifyImap(error);
 	}
 	await db.execute(sql`
 		UPDATE order_invoice_attempts SET imap_status = ${status}, imap_error = ${message},

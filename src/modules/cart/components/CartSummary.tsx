@@ -2,15 +2,15 @@
 
 import { ArrowRight, Loader2, LogIn } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { formatPrice } from "@/modules/productCard";
 import { Button, Modal } from "@/UI";
 import { buttonStyles } from "@/UI/Button/Button.styles";
+import { formatCartPrice } from "../lib/cart-money";
 import type { CartView } from "../types";
 import styles from "./Cart.module.css";
+import { CartCalculationAction } from "./CartCalculationAction";
 
 interface Props {
-	summary: CartView["summary"];
-	isValid: boolean;
+	view: CartView;
 	/** Идёт запись — итог показан по прошлым данным. */
 	isStale: boolean;
 	isGuest: boolean;
@@ -42,8 +42,7 @@ interface Props {
  * аккаунта, и узнать об этом на кнопке лучше, чем после нажатия.
  */
 export function CartSummary({
-	summary,
-	isValid,
+	view,
 	isStale,
 	isGuest,
 	isCheckingOut,
@@ -52,8 +51,10 @@ export function CartSummary({
 	positionCount,
 	onContinue,
 }: Props) {
+	const { summary, validation } = view;
+	const totalText = formatCartPrice(summary.totalPrice);
 	const hasDiscount = summary.totalDiscount > 0;
-	const blocked = !isValid;
+	const blocked = !validation.isValid;
 	const [isClearOpen, setIsClearOpen] = useState(false);
 	const cancelClearRef = useRef<HTMLButtonElement>(null);
 	const clearDescriptionId = useId();
@@ -64,7 +65,7 @@ export function CartSummary({
 				<p className={styles.totalsRow}>
 					<span>Товары ({summary.totalItems} шт.)</span>
 					<span className={styles.totalsValue}>
-						{formatPrice(summary.priceWithoutDiscount)}
+						{formatCartPrice(summary.priceWithoutDiscount)}
 					</span>
 				</p>
 
@@ -77,18 +78,23 @@ export function CartSummary({
 								: ""}
 						</span>
 						<span className={styles.totalsValue}>
-							−{formatPrice(summary.totalDiscount)}
+							−{formatCartPrice(summary.totalDiscount)}
 						</span>
 					</p>
 				)}
 
 				<p className={styles.totalsGrand}>
 					<span className={styles.totalsGrandLabel}>Итого</span>
-					<span className={styles.totalsGrandValue}>
-						{formatPrice(summary.totalPrice)}
+					<span
+						className={styles.totalsGrandValue}
+						data-wide={totalText.length > 18 || undefined}
+					>
+						{totalText}
 					</span>
 				</p>
 			</div>
+
+			<CartCalculationAction view={view} checkingOut={isCheckingOut} />
 
 			<button
 				type="button"

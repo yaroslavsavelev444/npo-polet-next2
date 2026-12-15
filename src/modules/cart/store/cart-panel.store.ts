@@ -77,6 +77,8 @@ interface CartPanelState {
 	/** Идёт запись: итог показан по прошлым данным и вот-вот обновится. */
 	isMutating: boolean;
 	pending: Record<string, CartItemOperation>;
+	queuedOperations: number;
+	isPreparingCalculation: boolean;
 
 	/* — первое знакомство ——————————————————————————— */
 	onboardingSeen: boolean;
@@ -133,13 +135,20 @@ export type CartAddOutcome =
    произвольном порядке, и в панели остаётся результат того, который вернулся
    последним, — а не того, который пользователь сделал последним.
 
-   Очередь — модульная переменная, а не поле стора: она про транспорт, а не
-   про состояние, и перерисовывать из-за неё нечего.
+   Очередь хранит порядок операций. Число ожидающих операций позволяет
+   дождаться подтверждённого итога, в том числе при тихом обновлении.
    ========================================================================== */
 let mutationChain: Promise<unknown> = Promise.resolve();
 
 function enqueue<T>(task: () => Promise<T>): Promise<T> {
-	const run = mutationChain.then(task, task);
+	useCartPanel.setState((state) => ({
+		queuedOperations: state.queuedOperations + 1,
+	}));
+	const run = mutationChain.then(task, task).finally(() => {
+		useCartPanel.setState((state) => ({
+			queuedOperations: state.queuedOperations - 1,
+		}));
+	});
 	// Ошибка одной операции не должна рвать очередь для следующих.
 	mutationChain = run.catch(() => undefined);
 	return run;
@@ -326,6 +335,8 @@ export const useCartPanel = create<CartPanelState>((set, get) => ({
 	error: null,
 	isMutating: false,
 	pending: {},
+	queuedOperations: 0,
+	isPreparingCalculation: false,
 
 	onboardingSeen: true,
 	isOnboardingVisible: false,
@@ -392,6 +403,7 @@ export const useCartPanel = create<CartPanelState>((set, get) => ({
 		set({ isOpen: false, openSource: null, isOnboardingVisible: false }),
 
 	refresh: async ({ silent = false } = {}) => {
+		const userId = get().userId;
 		if (!silent) set({ status: "loading", error: null });
 
 		try {
@@ -399,22 +411,23 @@ export const useCartPanel = create<CartPanelState>((set, get) => ({
 			// открытии панели, может обогнать ещё не доехавшую правку количества и
 			// вернуть на экран прежнее число.
 			const result = await enqueue(() =>
-				get().isGuest
+				userId === null
 					? getGuestCartViewAction(readGuestCart())
 					: getCartViewAction(),
 			);
 
+			if (get().userId !== userId) return;
 			if (!result.success) {
 				set({ status: "error", error: result.message });
 				return;
 			}
 
-			set({ view: result.data, status: "ready", error: null });
-			syncDerivedStores(result.data);
+			applyConfirmedCartView(result.data);
 		} catch {
 			// Уже показанные данные не стираем: устаревший состав полезнее пустого
 			// экрана, а строка ошибки объясняет, почему он мог отстать.
-			set({ status: "error", error: NETWORK_MESSAGE });
+			if (get().userId === userId)
+				set({ status: "error", error: NETWORK_MESSAGE });
 		}
 	},
 
@@ -699,6 +712,11 @@ export const useCartPanel = create<CartPanelState>((set, get) => ({
 	},
 }));
 
+export function applyConfirmedCartView(view: CartView): void {
+	useCartPanel.setState({ view, status: "ready", error: null });
+	syncDerivedStores(view);
+}
+
 /**
  * Есть ли ещё не прочитанные новости о недоступных товарах.
  *
@@ -754,16 +772,11 @@ export async function mergeGuestCartIntoAccount(userId: string): Promise<{
 	mergeInFlight = (async () => {
 		try {
 			const result = await enqueue(() => mergeGuestCartAction(entries));
-			if (!result.success) return;
+			if (!result.success || useCartPanel.getState().userId !== userId) return;
 
 			clearGuestCart();
 			mergedForUser = userId;
-			useCartPanel.setState({
-				view: result.data,
-				status: "ready",
-				error: null,
-			});
-			syncDerivedStores(result.data);
+			applyConfirmedCartView(result.data);
 			outcome = { merged: true, skipped: result.skipped };
 		} catch {
 			/* сеть подвела — локальная корзина цела, повторим при следующем заходе */

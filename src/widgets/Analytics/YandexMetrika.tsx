@@ -2,8 +2,11 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import Script from "next/script";
-import { Suspense, useEffect, useRef, useState } from "react";
-import { getMetrikaPageUrl } from "@/modules/analytics/lib/metrika-url";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+	getMetrikaPageUrl,
+	metrikaPath,
+} from "@/modules/analytics/lib/metrika-url";
 
 declare global {
 	interface Window {
@@ -28,7 +31,27 @@ const YM_ID = process.env.NEXT_PUBLIC_YM_ID;
  */
 export function YandexMetrika() {
 	const [ready, setReady] = useState(false);
-	if (!YM_ID) return null;
+	const pathname = usePathname();
+	const privateDocuments =
+		pathname === "/profile/documents" ||
+		pathname === "/orders" ||
+		pathname.startsWith("/orders/");
+
+	useLayoutEffect(() => {
+		if (!YM_ID || !ready || privateDocuments || !window.ym) return;
+		const id = Number(YM_ID);
+		window.ym(id, "init", {
+			defer: true,
+			clickmap: true,
+			trackLinks: true,
+			accurateTrackBounce: true,
+			webvisor: true,
+			ecommerce: "dataLayer",
+		});
+		return () => window.ym?.(id, "destruct");
+	}, [privateDocuments, ready]);
+
+	if (!YM_ID || privateDocuments) return null;
 
 	return (
 		<>
@@ -44,14 +67,6 @@ export function YandexMetrika() {
           k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
           (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
 
-          ym(${YM_ID}, "init", {
-            defer: true,
-            clickmap: true,
-            trackLinks: true,
-            accurateTrackBounce: true,
-            webvisor: true,
-            ecommerce: "dataLayer"
-          });
         `}
 			</Script>
 			{/*
@@ -80,10 +95,14 @@ function MetrikaPageViews() {
 		if (!YM_ID || typeof window.ym !== "function") return;
 		if (previousPage.current === pageUrl) return;
 
-		const referer = (previousPage.current ?? document.referrer).split(
-			/[?#]/,
-			1,
-		)[0];
+		const from = previousPage.current ?? document.referrer;
+		const referrer = from ? new URL(from, window.location.origin) : null;
+		const referer = referrer
+			? referrer.origin === window.location.origin
+				? metrikaPath(referrer.pathname)
+				: referrer.origin
+			: "";
+
 		window.ym(Number(YM_ID), "hit", pageUrl, { referer });
 		previousPage.current = pageUrl;
 	}, [pageUrl]);

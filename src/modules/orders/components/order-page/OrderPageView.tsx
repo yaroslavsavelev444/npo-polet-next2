@@ -1,10 +1,9 @@
 import { Route } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Order } from "@/payload-types";
 import { PageContainer } from "@/shared/components/PageContainer";
-import { mapOrderToDetailView } from "../../lib/build-order-list-view";
 import { buildOrderTimeline } from "../../lib/status-flow";
 import { ORDER_STATUS_VIEW } from "../../lib/status-view";
+import type { OrderDetailView } from "../../types";
 import { OrderAttachments } from "../OrderAttachments";
 import { OrderDeliveryPanel } from "../OrderDeliveryPanel";
 import { OrderInfoPanel } from "../OrderInfoPanel";
@@ -18,7 +17,8 @@ import { OrderPageActions } from "./OrderPageActions";
 import { OrderPageHero } from "./OrderPageHero";
 
 interface Props {
-	order: Order;
+	detail: OrderDetailView;
+	target?: string;
 	/** Цепочка навигации, отрисованная на сервере. */
 	breadcrumbs: ReactNode;
 }
@@ -70,8 +70,7 @@ interface Props {
  * Все блоки ниже — те же компоненты, что и в списке заказов. Это и есть
  * связь с «Моими заказами»: не похожие стили, а буквально один код.
  */
-export function OrderPageView({ order, breadcrumbs }: Props) {
-	const detail = mapOrderToDetailView(order);
+export function OrderPageView({ detail, breadcrumbs, target }: Props) {
 	const view = ORDER_STATUS_VIEW[detail.status];
 
 	const timeline = buildOrderTimeline({
@@ -101,6 +100,15 @@ export function OrderPageView({ order, breadcrumbs }: Props) {
 									/>
 									{view.hint}
 								</p>
+							</OrderReveal>
+						)}
+
+						{detail.documents.length > 0 && (
+							<OrderReveal delay={80}>
+								<OrderAttachments
+									documents={detail.documents}
+									target={target}
+								/>
 							</OrderReveal>
 						)}
 
@@ -135,12 +143,6 @@ export function OrderPageView({ order, breadcrumbs }: Props) {
 								/>
 							</div>
 						</OrderReveal>
-
-						{detail.attachments.length > 0 && (
-							<OrderReveal delay={320}>
-								<OrderAttachments attachments={detail.attachments} />
-							</OrderReveal>
-						)}
 					</div>
 
 					<aside className={styles.pageRail} aria-label="Стоимость и действия">

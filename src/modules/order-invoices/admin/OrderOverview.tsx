@@ -53,11 +53,11 @@ export function OrderPaymentStatus({ readOnly }: UIFieldClientProps) {
 function CopyButton({
 	label,
 	text,
-	small = false,
+	caption,
 }: {
 	label: string;
 	text: string;
-	small?: boolean;
+	caption?: string;
 }) {
 	const [state, setState] = useState<"idle" | "copied" | "error">("idle");
 	const reset = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -80,17 +80,23 @@ function CopyButton({
 	return (
 		<button
 			type="button"
-			className={small ? styles.iconButton : styles.textButton}
+			className={caption === undefined ? styles.textButton : styles.copyValue}
 			onClick={copy}
-			title={state === "error" ? "Не удалось скопировать" : label}
-			aria-label={label}
+			title={
+				state === "copied"
+					? "Скопировано"
+					: state === "error"
+						? "Не удалось скопировать"
+						: label
+			}
+			aria-label={caption === undefined ? label : `${label} — ${caption}`}
 		>
+			<span>{caption ?? label}</span>
 			{state === "copied" ? (
 				<Check size={15} aria-hidden />
 			) : (
 				<Copy size={15} aria-hidden />
 			)}
-			{!small && <span>{label}</span>}
 			<span className={styles.srOnly} role="status">
 				{state === "copied"
 					? "Скопировано"
@@ -109,8 +115,11 @@ function FieldRows({ group }: { group: OverviewGroup }) {
 				<div className={styles.row} key={`${label}-${index}`}>
 					<dt>{label}</dt>
 					<dd>
-						<span>{value}</span>
-						<CopyButton label={`Скопировать: ${label}`} text={value} small />
+						<CopyButton
+							label={`Скопировать: ${label}`}
+							text={value}
+							caption={value}
+						/>
 					</dd>
 				</div>
 			))}
@@ -259,14 +268,13 @@ function OverviewBody({
 											className={styles.lineItem}
 											key={`${item.title}-${index}`}
 										>
-											<div className={styles.heading}>
-												<h3>{item.title}</h3>
+											<h3>
 												<CopyButton
 													label="Скопировать название товара"
 													text={item.title}
-													small
+													caption={item.title}
 												/>
-											</div>
+											</h3>
 											<FieldRows group={item} />
 										</div>
 									))}
@@ -295,14 +303,13 @@ function OverviewBody({
 function OverviewSection({ group }: { group: OverviewGroup }) {
 	return (
 		<section className={styles.section}>
-			<div className={styles.heading}>
-				<h2>{group.title}</h2>
+			<h2>
 				<CopyButton
 					label={`Копировать блок «${group.title}»`}
 					text={overviewText(group)}
-					small
+					caption={group.title}
 				/>
-			</div>
+			</h2>
 			<FieldRows group={group} />
 		</section>
 	);

@@ -14,7 +14,9 @@ import {
 	dispatchOrderInvoice,
 	loadOrderInvoices,
 	removeOrderInvoice,
+	updateDocumentPublication,
 } from "./actions";
+import { ClosingDocumentsPanel } from "./ClosingDocumentsPanel";
 import styles from "./invoice-admin.module.css";
 import { formatOrderDate } from "./overview";
 
@@ -25,6 +27,15 @@ type InvoiceData = Extract<
 type Invoice = InvoiceData["files"][number];
 type Attempt = Invoice["attempts"][number];
 type Feedback = { message: string; error: boolean };
+
+const publicationLabels = {
+	draft: "Черновик для кабинета",
+	current: "Опубликован · актуальная версия",
+	history: "Опубликован в истории · заменён",
+	revoked: "Доступ покупателя отозван",
+	review: "Требуется проверка владельца или данных перед новой публикацией",
+	"needs-review": "В кабинете · данные заказа требуют уточнения",
+} as const;
 
 const smtpLabels = {
 	sending: "Письмо отправляется",
@@ -40,6 +51,9 @@ const imapLabels = {
 };
 
 function historyLabel(attempt: Attempt) {
+	if (attempt.smtp_status === "accepted" && !attempt.sent_at) {
+		return `Подтверждено через «Отправленные» · попытка начата ${formatOrderDate(attempt.created_at)}`;
+	}
 	return `${formatOrderDate(attempt.sent_at ?? attempt.created_at)} · ${smtpLabels[attempt.smtp_status]}`;
 }
 
@@ -164,6 +178,8 @@ export function InvoicePanel({
 			!data?.recipient ||
 			!data.sender ||
 			!data.canSend ||
+			invoice.superseded ||
+			!["current", "draft", "needs-review"].includes(invoice.publication) ||
 			modified
 		)
 			return;
@@ -251,8 +267,11 @@ export function InvoicePanel({
 			{legacyInvoiceName && (
 				<p className={styles.notice}>
 					В заказе есть ранее прикреплённый файл «{legacyInvoiceName}».{" "}
+					{data &&
+						!data.documents.some((file) => file.kind === "legacy") &&
+						"Файл ожидает переноса или проверки владельца. "}
 					<button type="button" className={styles.textButton} onClick={onEdit}>
-						Открыть в редактировании
+						Открыть связь с файлом в редактировании
 					</button>
 				</p>
 			)}
@@ -272,7 +291,7 @@ export function InvoicePanel({
 								setFile(null);
 								setFeedback({
 									error: true,
-									message: "Файл должен быть непустым и не больше 10 МБ.",
+									message: "Файл должен быть непустым и не больше 10 МиБ.",
 								});
 							} else {
 								setFeedback(null);
@@ -290,7 +309,7 @@ export function InvoicePanel({
 						Прикрепить
 					</Button>
 				</div>
-				<small>PDF, XLS, XLSX, DOCX · до 10 МБ</small>
+				<small>PDF, XLS, XLSX, DOCX · до 10 МиБ</small>
 			</div>
 			<div
 				className={styles.feedback}
@@ -356,6 +375,19 @@ export function InvoicePanel({
 									? smtpLabels[latest.smtp_status]
 									: "Загружен"}
 						</p>
+						{!invoice.deleted && (
+							<p>
+								{invoice.superseded && invoice.publication === "draft"
+									? "Черновик · есть более новый счёт"
+									: publicationLabels[invoice.publication]}
+							</p>
+						)}
+						{invoice.revokedAt && (
+							<p className={styles.meta}>
+								{formatOrderDate(invoice.revokedAt)} · сотрудник №
+								{invoice.revoked_by}
+							</p>
+						)}
 						{invoice.stale && (
 							<p className={styles.notice}>
 								Заказ изменился после загрузки. Сверьте счёт с текущими данными.
@@ -369,6 +401,10 @@ export function InvoicePanel({
 								disabled={
 									readOnly ||
 									invoice.deleted ||
+									invoice.superseded ||
+									!["current", "draft", "needs-review"].includes(
+										invoice.publication,
+									) ||
 									!data.canSend ||
 									busy ||
 									modified ||
@@ -381,6 +417,37 @@ export function InvoicePanel({
 									? "Отправить повторно"
 									: "Отправить счёт"}
 							</Button>
+							{!invoice.deleted &&
+								!["draft", "revoked"].includes(invoice.publication) &&
+								invoice.attempts.some(
+									(attempt) => attempt.smtp_status === "accepted",
+								) && (
+									<button
+										type="button"
+										className={styles.textButton}
+										disabled={busy || readOnly}
+										onClick={() => {
+											if (
+												!window.confirm(
+													"Отозвать доступ покупателя к этой версии счёта?",
+												)
+											)
+												return;
+											void run(async () => {
+												const result = await updateDocumentPublication(
+													orderId,
+													invoice.id,
+													"revoke",
+												);
+												return result.ok
+													? { error: false, message: "Версия отозвана." }
+													: { error: true, message: result.message };
+											});
+										}}
+									>
+										Отозвать публикацию
+									</button>
+								)}
 							{!inUse && (
 								<button
 									type="button"
@@ -443,6 +510,15 @@ export function InvoicePanel({
 					</article>
 				);
 			})}
+			{data && (
+				<ClosingDocumentsPanel
+					orderId={orderId}
+					files={data.documents}
+					disabled={busy || readOnly || modified}
+					apiRoute={config.routes.api}
+					run={run}
+				/>
+			)}
 			<dialog
 				ref={dialog}
 				className={styles.dialog}
@@ -469,6 +545,11 @@ export function InvoicePanel({
 								<dd>{confirmation.invoice.name}</dd>
 							</div>
 						</dl>
+						<p>
+							После принятия письма почтовым сервером счёт станет доступен
+							владельцу заказа в личном кабинете. Новый счёт заменит
+							действующий, предыдущая версия останется в истории.
+						</p>
 						<label htmlFor="invoice-comment">Комментарий к письму</label>
 						<textarea
 							id="invoice-comment"

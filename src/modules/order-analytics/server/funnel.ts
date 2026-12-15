@@ -234,7 +234,12 @@ export async function buildFunnel(
 		db,
 		sql`SELECT o.payment_method AS method,
 			COUNT(*) AS orders,
-			COUNT(*) FILTER (WHERE o.payment_invoice_file_id IS NOT NULL) AS invoice_attached,
+			COUNT(*) FILTER (WHERE o.payment_invoice_file_id IS NOT NULL OR EXISTS (
+				SELECT 1 FROM order_invoices i WHERE i.order_id = o.id AND i.kind = 'invoice'
+					AND i.publication_owner_id = o.user_id
+					AND i.publication_owner_version = o.document_owner_version
+					AND i.publication_sequence IS NOT NULL AND i.revoked_at IS NULL AND i.deleted_at IS NULL
+			)) AS invoice_attached,
 			COUNT(*) FILTER (WHERE o.payment_status = 'paid') AS paid,
 			percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM o.payment_paid_at - o.created_at) / 86400)
 				FILTER (WHERE o.payment_status = 'paid' AND o.payment_paid_at IS NOT NULL) AS median_days,

@@ -1,22 +1,9 @@
+import type { CustomerDocumentGroup } from "@/modules/order-documents/types";
 import type { Order } from "@/payload-types";
 import type { OrderContactPreference } from "./lib/order-contact";
 import type { OrderLineItem } from "./lib/order-line-item";
 
 export type OrderStatus = Order["status"];
-
-/** Вложение к заказу (медиа/документ, прикреплённый администратором). */
-export interface OrderAttachment {
-	id: string;
-	/** Назначение вложения, например «Счёт на оплату». */
-	label: string;
-	filename: string;
-	url: string;
-	/** Превью для изображений; `null` для документов. */
-	previewUrl: string | null;
-	mimeType: string | null;
-	kind: "image" | "pdf" | "document";
-	filesize: number | null;
-}
 
 /** Запись истории изменения статуса заказа. */
 export interface OrderStatusHistoryEntry {
@@ -125,11 +112,11 @@ export interface OrderDetailView extends OrderListItemView {
 	promo?: { code: string; amount: number } | null;
 	payment: {
 		method: Order["payment"]["method"];
-		status: NonNullable<Order["payment"]["status"]>;
+		status: NonNullable<Order["payment"]["status"]> | null;
 		paidAt?: string | null;
 	};
 	statusHistory: OrderStatusHistoryEntry[];
-	attachments: OrderAttachment[];
+	documents: CustomerDocumentGroup[];
 	notes?: string | null;
 	companyInfo?: {
 		name?: string | null;

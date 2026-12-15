@@ -87,7 +87,7 @@ export const ORDER_STATUS_VIEW: Record<OrderStatus, OrderStatusView> = {
 	awaiting_invoice: {
 		tone: "wait",
 		icon: "invoice",
-		hint: "Счёт готовится — он появится во вложениях к заказу",
+		hint: "Менеджер проверяет заказ",
 		headline: "Заказ оформлен",
 	},
 	confirmed: {

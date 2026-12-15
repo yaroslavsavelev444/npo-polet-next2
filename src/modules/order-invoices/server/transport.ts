@@ -158,31 +158,86 @@ export function classifySmtp(error: unknown): {
 	};
 }
 
+type SentClient = Pick<
+	ImapFlow,
+	"getMailboxLock" | "search" | "fetch" | "append"
+> & {
+	mailbox: { exists: number } | false;
+};
+
+const sentScanLimit = 200;
+const dayMs = 86_400_000;
+
+async function hasSentCopy(
+	client: SentClient,
+	messageId: string,
+	sentAt?: Date,
+): Promise<boolean> {
+	if (!client.mailbox) throw new Error("Sent mailbox is not selected");
+	if (client.mailbox.exists === 0) return false;
+
+	const id = messageId.trim().replace(/^<|>$/g, "");
+	const matches = async (messages: ReturnType<SentClient["fetch"]>) => {
+		for await (const { envelope } of messages) {
+			if (envelope?.messageId?.trim().replace(/^<|>$/g, "") === id) return true;
+		}
+		return false;
+	};
+
+	const matching = await client.search(
+		{ header: { "message-id": messageId } },
+		{ uid: true },
+	);
+	if (
+		Array.isArray(matching) &&
+		matching.length > 0 &&
+		(await matches(client.fetch(matching, { envelope: true }, { uid: true })))
+	)
+		return true;
+
+	// Yandex can reject HEADER search or return no results for a present ID.
+	// FETCH ENVELOPE works without relying on the server's header search index.
+	const count = client.mailbox.exists;
+	if (count === 0) return false;
+	const from = Math.max(1, count - sentScanLimit + 1);
+	if (await matches(client.fetch(`${from}:${count}`, { envelope: true })))
+		return true;
+
+	if (from === 1 || !sentAt) return false;
+
+	// Older retries may refer to a message outside the recent scan. IMAP date
+	// search uses calendar days, so span the adjacent days as well.
+	const date = sentAt.getTime();
+	const byDate = await client.search(
+		{ since: new Date(date - dayMs), before: new Date(date + 2 * dayMs) },
+		{ uid: true },
+	);
+	if (!Array.isArray(byDate))
+		throw new InvoiceError(
+			"Не удалось проверить старые письма в «Отправленных». Повторите сохранение копии позже.",
+		);
+	for (let offset = 0; offset < byDate.length; offset += sentScanLimit) {
+		const batch = byDate.slice(offset, offset + sentScanLimit);
+		if (await matches(client.fetch(batch, { envelope: true }, { uid: true })))
+			return true;
+	}
+	return false;
+}
+
 export async function ensureSentCopy(
-	client: Pick<ImapFlow, "getMailboxLock" | "search" | "fetchOne" | "append">,
+	client: SentClient,
 	path: string,
 	messageId: string,
 	raw: Buffer | null,
 	beforeAppend: () => Promise<void>,
+	sentAt?: Date,
 ): Promise<boolean> {
 	const lock = await client.getMailboxLock(path);
 	try {
-		const matching = await client.search(
-			{ header: { "message-id": messageId } },
-			{ uid: true },
-		);
-		if (!Array.isArray(matching)) throw new Error("Could not search Sent");
-		for (const item of matching) {
-			const message = await client.fetchOne(
-				String(item),
-				{ envelope: true },
-				{ uid: true },
-			);
-			if (message && message.envelope?.messageId === messageId) return true;
-		}
+		if (await hasSentCopy(client, messageId, sentAt)) return true;
 		if (!raw) return false;
 		await beforeAppend();
-		const appended = await client.append(path, raw, ["\\Seen"]);
+		const appended = await client.append(path, raw, ["\\Seen"], sentAt);
 		if (!appended) throw new Error("Could not append to Sent");
 		return true;
 	} finally {
@@ -190,13 +245,34 @@ export async function ensureSentCopy(
 	}
 }
 
+export function classifyImap(error: unknown): string {
+	if (error instanceof InvoiceError) return error.message;
+
+	const { authenticationFailed, code, serverResponseCode } = (error ?? {}) as {
+		authenticationFailed?: boolean;
+		code?: string;
+		serverResponseCode?: string;
+	};
+	const reason = serverResponseCode?.toUpperCase();
+	if (authenticationFailed || reason === "AUTHENTICATIONFAILED")
+		return "Яндекс не принял пароль приложения для IMAP. Проверьте подключение корпоративной почты.";
+	if (reason === "OVERQUOTA" || reason === "APPENDLIMIT")
+		return "Яндекс не смог сохранить копию. Проверьте свободное место в ящике и размер письма.";
+	if (reason === "NOPERM")
+		return "Яндекс запретил запись в папку «Отправленные». Проверьте доступ к ней через IMAP.";
+	if (code === "ETIMEDOUT" || code === "ETIMEOUT" || code === "NoConnection")
+		return "Соединение с Яндекс Почтой прервалось. Повторите сохранение копии позже.";
+	return "Не удалось сохранить копию по IMAP. Повторите операцию или проверьте подключение корпоративной почты.";
+}
+
 export async function findOrSaveSent(
 	login: MailboxLogin,
 	messageId: string,
 	raw: Buffer | null,
 	beforeAppend: () => Promise<void>,
+	sentAt?: Date,
 ): Promise<boolean> {
 	return usingSent(login, (client, path) =>
-		ensureSentCopy(client, path, messageId, raw, beforeAppend),
+		ensureSentCopy(client, path, messageId, raw, beforeAppend, sentAt),
 	);
 }

@@ -215,8 +215,7 @@ export function CartPageClient({
 							appliedAmount={cart.summary.centralDiscountAmount}
 						/>
 						<CartSummary
-							summary={cart.summary}
-							isValid={cart.validation.isValid}
+							view={cart}
 							isStale={isMutating}
 							isGuest={isGuest}
 							isCheckingOut={isCheckingOut}

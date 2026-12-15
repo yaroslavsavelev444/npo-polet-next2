@@ -1,11 +1,25 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { sql } from "@payloadcms/db-postgres";
 import nodemailer from "nodemailer";
-import { getPayload } from "payload";
+import { createLocalReq, getPayload } from "payload";
+import {
+	customerDocumentResponse,
+	listCustomerDocuments,
+	listOrderDocuments,
+} from "../../src/modules/order-documents/server/customer.ts";
+import { importLegacyDocuments } from "../../src/modules/order-documents/server/legacy.ts";
+import { notifyDocumentPublications } from "../../src/modules/order-documents/server/publication.ts";
+import {
+	changeDocumentPublication,
+	uploadClosingDocument,
+} from "../../src/modules/order-documents/server/staff-documents.ts";
 import {
 	archiveInvoice,
 	deleteInvoice,
@@ -138,6 +152,471 @@ test("реальная БД: отправки, конкуренция, стат�
 	}
 
 	await t.test(
+		"кабинет: порядок подтверждений, восстановление, исправление, снимок и права владельца",
+		async () => {
+			const [buyer, other] = await rows<{ id: number }>(
+				db,
+				sql`
+			INSERT INTO users (name, email) VALUES ('Тест', ${`${fixture}-buyer@example.com`}),
+				('Другой тест', ${`${fixture}-other@example.com`}) RETURNING id
+		`,
+			);
+			const { order, confirmation } = await createInvoice();
+			await db.execute(
+				sql`UPDATE orders SET user_id = ${buyer.id} WHERE id = ${order.id}`,
+			);
+			// This fixture's first file intentionally predates assignment of the order.
+			await assert.rejects(
+				() =>
+					sendInvoice(
+						payload,
+						staff.id,
+						order.id,
+						confirmation,
+						async () => {},
+					),
+				/новый счёт/,
+			);
+
+			async function attach(name: string) {
+				const id = randomUUID();
+				await uploadInvoice(
+					payload,
+					staff.id,
+					order.id,
+					new File([new Uint8Array(invoicePdf())], name, {
+						type: "application/pdf",
+					}),
+					id,
+				);
+				const state = await listInvoices(db, order.id, actor);
+				return {
+					...confirmation,
+					id: randomUUID(),
+					fileId: id,
+					snapshot: state.orderSnapshot,
+				};
+			}
+			const read = async () =>
+				(await listOrderDocuments(db, buyer.id, order.id)).flatMap(
+					(group) => group.documents,
+				);
+			const notices = async () =>
+				rows(db, sql`SELECT id FROM notifications WHERE user_id = ${buyer.id}`);
+			assert.deepEqual(await read(), []);
+
+			const failed = await attach("Отклонённый.pdf");
+			assert.equal(
+				(
+					await sendInvoice(payload, staff.id, order.id, failed, async () => {
+						throw { responseCode: 550 };
+					})
+				).status,
+				"failed",
+			);
+			const old = await attach("Первый.pdf");
+			const waiting = Promise.withResolvers<void>();
+			const smtpStarted = Promise.withResolvers<void>();
+			const delayed = sendInvoice(
+				payload,
+				staff.id,
+				order.id,
+				old,
+				async () => {
+					smtpStarted.resolve();
+					await waiting.promise;
+					throw new Error("SMTP response lost");
+				},
+			);
+			try {
+				await smtpStarted.promise;
+				assert.deepEqual(await read(), []);
+				const correction = await attach("Исправление.pdf");
+				const correctionSend = () =>
+					sendInvoice(payload, staff.id, order.id, correction, async () => {});
+				assert.equal((await correctionSend()).status, "accepted");
+				assert.equal((await correctionSend()).status, "accepted");
+				assert.equal((await notices()).length, 1);
+				assert.deepEqual(
+					(await read()).map((file) => file.id),
+					[correction.fileId],
+				);
+
+				waiting.resolve();
+				assert.equal((await delayed).status, "unknown");
+				await archiveInvoice(
+					payload,
+					staff.id,
+					order.id,
+					old.id,
+					true,
+					async () => true,
+				);
+				await notifyDocumentPublications(db);
+				assert.deepEqual(
+					(await read()).map((file) => [file.id, file.status]),
+					[
+						[correction.fileId, "current"],
+						[old.fileId, "history"],
+					],
+				);
+				assert.equal((await read())[1].publishedAt, null);
+				assert.equal((await notices()).length, 1);
+				await assert.rejects(
+					() =>
+						sendInvoice(
+							payload,
+							staff.id,
+							order.id,
+							{ ...old, id: randomUUID(), latestAttempt: old.id },
+							async () => {},
+						),
+					/новый счёт/,
+				);
+				await db.execute(sql`UPDATE order_invoice_attempts
+				SET sent_at = now() - interval '20 seconds' WHERE id = ${correction.id}`);
+				await archiveInvoice(
+					payload,
+					staff.id,
+					order.id,
+					correction.id,
+					false,
+					async () => {
+						throw new Error("IMAP timeout");
+					},
+				);
+				assert.equal((await read())[0].id, correction.fileId);
+
+				const href = (owner = buyer.id, orderId = order.id, preview = false) =>
+					customerDocumentResponse(
+						db,
+						owner,
+						orderId,
+						correction.fileId,
+						preview,
+					);
+				assert.equal((await href(other.id)).status, 404);
+				assert.equal((await href(buyer.id, order.id + 1)).status, 404);
+				assert.equal(
+					(await href(buyer.id, order.id, true)).headers.get("Content-Type"),
+					"application/pdf",
+				);
+				const downloaded = await href();
+				assert.match(
+					downloaded.headers.get("Content-Disposition") ?? "",
+					/^attachment; filename\*=UTF-8''%D0/,
+				);
+				assert.deepEqual(
+					Buffer.from(await downloaded.arrayBuffer()),
+					invoicePdf(),
+				);
+				await db.execute(
+					sql`UPDATE order_invoices SET content = set_byte(content, 0, 0) WHERE id = ${correction.fileId}`,
+				);
+				assert.equal((await href()).status, 409);
+
+				await db.execute(
+					sql`UPDATE orders SET updated_at = clock_timestamp(), status = 'cancelled' WHERE id = ${order.id}`,
+				);
+				assert.equal((await read())[0].status, "current");
+				assert.equal((await read())[0].payable, false);
+				await db.execute(
+					sql`UPDATE orders SET status = 'confirmed', payment_status = 'paid' WHERE id = ${order.id}`,
+				);
+				assert.equal((await read())[0].payable, false);
+				await db.execute(
+					sql`UPDATE orders SET recipient_full_name = 'Изменено' WHERE id = ${order.id}`,
+				);
+				assert.equal((await read())[0].status, "review");
+				await changeDocumentPublication(
+					payload,
+					staff.id,
+					order.id,
+					correction.fileId,
+					"revoke",
+				);
+				assert.equal((await href()).status, 404);
+				assert.deepEqual(
+					(await read()).map((file) => file.status),
+					["history"],
+				);
+				await db.execute(
+					sql`UPDATE orders SET user_id = ${other.id} WHERE id = ${order.id}`,
+				);
+				assert.deepEqual(await listOrderDocuments(db, other.id, order.id), []);
+				await db.execute(
+					sql`UPDATE orders SET user_id = ${buyer.id} WHERE id = ${order.id}`,
+				);
+				assert.deepEqual(await read(), []);
+			} finally {
+				waiting.resolve();
+				await delayed.catch(() => {});
+				await db.execute(
+					sql`DELETE FROM notifications WHERE user_id IN (${buyer.id}, ${other.id})`,
+				);
+				await db.execute(
+					sql`DELETE FROM users WHERE id IN (${buyer.id}, ${other.id})`,
+				);
+			}
+		},
+	);
+
+	await t.test(
+		"закрывающие документы, сбой уведомления, пагинация и перенос старого счёта",
+		async () => {
+			const [buyer] = await rows<{ id: number }>(
+				db,
+				sql`
+			INSERT INTO users (name, email) VALUES ('Тест', ${`${fixture}-closing@example.com`}) RETURNING id
+		`,
+			);
+			const { order } = await createInvoice();
+			const mediaDir = await mkdtemp(join(tmpdir(), "polet-legacy-test-"));
+			const filename = `Старый счёт ${fixture}.pdf`;
+			const [media] = await rows<{ id: number }>(
+				db,
+				sql`
+			INSERT INTO media (filename, mime_type, filesize, sizes_thumbnail_filename)
+			VALUES (${filename}, 'application/pdf', ${invoicePdf().length}, ${`copy-${filename}`}) RETURNING id
+		`,
+			);
+			try {
+				await db.execute(sql`UPDATE orders SET user_id = ${buyer.id}, payment_invoice_file_id = ${media.id}
+				WHERE id = ${order.id}`);
+				await writeFile(join(mediaDir, filename), invoicePdf());
+				assert.deepEqual(await importLegacyDocuments(db, mediaDir), {
+					imported: 1,
+					pending: 0,
+				});
+				assert.deepEqual(await importLegacyDocuments(db, mediaDir), {
+					imported: 0,
+					pending: 0,
+				});
+				const [legacy] = (await listOrderDocuments(db, buyer.id, order.id))[0]
+					.documents;
+				assert.equal(legacy.status, "legacy");
+				assert.equal(legacy.version, null);
+				assert.equal(legacy.publishedAt, null);
+				assert.equal(
+					(
+						await customerDocumentResponse(
+							db,
+							buyer.id,
+							order.id,
+							legacy.id,
+							false,
+						)
+					).status,
+					200,
+				);
+				const { docs } = await payload.find({
+					collection: "media",
+					overrideAccess: false,
+					where: { id: { equals: media.id } },
+				});
+				assert.deepEqual(docs, []);
+				const req = await createLocalReq({}, payload);
+				const access = payload.collections.media.config.access.read;
+				assert.equal(
+					await access?.({
+						req,
+						data: { filename },
+						isReadingStaticFile: true,
+					}),
+					false,
+				);
+				assert.equal(
+					await access?.({
+						req,
+						data: { filename: `copy-${filename}` },
+						isReadingStaticFile: true,
+					}),
+					false,
+				);
+				assert.equal(
+					await access?.({
+						req,
+						data: { filename: "catalog-photo.webp" },
+						isReadingStaticFile: true,
+					}),
+					true,
+				);
+				const form = (title: string, replaces?: string) => {
+					const id = randomUUID();
+					const fields = new FormData();
+					fields.set("uploadId", id);
+					fields.set("kind", "act");
+					fields.set("title", title);
+					fields.set("file", pdf());
+					if (replaces) fields.set("replaces", replaces);
+					return { id, fields };
+				};
+				const attachAct = async (title: string, replaces?: string) => {
+					const { id, fields } = form(title, replaces);
+					await uploadClosingDocument(payload, staff.id, order.id, fields);
+					return id;
+				};
+				const a = await attachAct("Акт приёма");
+				assert.equal(
+					(await customerDocumentResponse(db, buyer.id, order.id, a, false))
+						.status,
+					404,
+				);
+				for (let n = 0; n < 13; n++) {
+					const id = n === 0 ? a : await attachAct(`Акт ${n}`);
+					await changeDocumentPublication(
+						payload,
+						staff.id,
+						order.id,
+						id,
+						"publish",
+					);
+				}
+				const a2 = await attachAct("Уточнённый акт", a);
+				const readPending = async (id: string) => {
+					const [record] = await rows<{ notify_pending: boolean }>(
+						db,
+						sql`SELECT notify_pending FROM order_invoices WHERE id = ${id}`,
+					);
+					return record.notify_pending;
+				};
+				const count = () =>
+					rows(
+						db,
+						sql`SELECT id FROM notifications WHERE user_id = ${buyer.id}`,
+					);
+				await db.execute(sql`
+				CREATE FUNCTION test_documents_pause_notifications() RETURNS trigger LANGUAGE plpgsql AS $$
+				BEGIN RAISE EXCEPTION 'test notification queue unavailable'; END $$;
+				CREATE TRIGGER test_documents_pause_notifications BEFORE INSERT ON notifications
+					FOR EACH ROW WHEN (NEW.title = 'Новый документ по заказу')
+					EXECUTE FUNCTION test_documents_pause_notifications();
+			`);
+				try {
+					await changeDocumentPublication(
+						payload,
+						staff.id,
+						order.id,
+						a2,
+						"publish",
+					);
+					assert.equal((await count()).length, 13);
+					assert.equal(await readPending(a2), true);
+					assert.equal(
+						(await customerDocumentResponse(db, buyer.id, order.id, a2, false))
+							.status,
+						200,
+					);
+				} finally {
+					await db.execute(sql`DROP TRIGGER test_documents_pause_notifications ON notifications;
+					DROP FUNCTION test_documents_pause_notifications();`);
+				}
+				await Promise.all([
+					notifyDocumentPublications(db),
+					notifyDocumentPublications(db),
+				]);
+				await changeDocumentPublication(
+					payload,
+					staff.id,
+					order.id,
+					a2,
+					"publish",
+				);
+				assert.equal(await readPending(a2), false);
+				assert.equal((await count()).length, 14);
+				const listing = await listCustomerDocuments(db, buyer.id, {
+					type: "act",
+					orderNumber: "invoice-",
+					page: 1,
+				});
+				assert.equal(listing.pages, 2);
+				assert.equal(listing.groups.length, 12);
+				assert.deepEqual(
+					listing.groups[0].documents.map((file) => file.id),
+					[a2, a],
+				);
+				assert.equal(
+					(
+						await listCustomerDocuments(db, buyer.id, {
+							type: "act",
+							orderNumber: "",
+							page: 2,
+						})
+					).groups.length,
+					1,
+				);
+				assert.equal(
+					(
+						await listCustomerDocuments(db, buyer.id, {
+							type: "act",
+							orderNumber: "missing",
+							page: 1,
+						})
+					).groups.length,
+					0,
+				);
+				await changeDocumentPublication(
+					payload,
+					staff.id,
+					order.id,
+					a2,
+					"revoke",
+				);
+				assert.equal(
+					(await customerDocumentResponse(db, buyer.id, order.id, a2, false))
+						.status,
+					404,
+				);
+				assert.equal(
+					(await listOrderDocuments(db, buyer.id, order.id))
+						.flatMap((group) => group.documents)
+						.find((file) => file.id === a)?.status,
+					"history",
+				);
+				assert.equal(
+					(
+						await rows<{ payment_status: string }>(
+							db,
+							sql`SELECT payment_status FROM orders WHERE id = ${order.id}`,
+						)
+					)[0].payment_status,
+					"failed",
+				);
+				await changeDocumentPublication(
+					payload,
+					staff.id,
+					order.id,
+					legacy.id,
+					"revoke",
+				);
+				assert.equal(
+					(
+						await customerDocumentResponse(
+							db,
+							buyer.id,
+							order.id,
+							legacy.id,
+							false,
+						)
+					).status,
+					404,
+				);
+			} finally {
+				await db.execute(
+					sql`DELETE FROM notifications WHERE user_id = ${buyer.id}`,
+				);
+				await db.execute(sql`DELETE FROM orders WHERE id = ${order.id}`);
+				await db.execute(sql`DELETE FROM users WHERE id = ${buyer.id}`);
+				await db.execute(sql`DELETE FROM media WHERE id = ${media.id}`);
+				await db.execute(
+					sql`DELETE FROM order_private_media WHERE media_id = ${media.id}`,
+				);
+				await rm(mediaDir, { recursive: true, force: true });
+			}
+		},
+	);
+
+	await t.test(
 		"отправку фиксирует один менеджер, исходный MIME переходит в IMAP без SMTP-повтора",
 		async () => {
 			const { order, confirmation } = await createInvoice();
@@ -226,19 +705,27 @@ test("реальная БД: отправки, конкуренция, стат�
 					),
 				/недоступна/,
 			);
+			await db.execute(sql`
+				UPDATE order_invoice_attempts
+				SET imap_attempts = 3, imap_error = 'Яндекс не подтвердил сохранение копии в «Отправленных».',
+					sent_at = '2026-10-25T09:00:00Z'
+				WHERE id = ${entry.id}
+			`);
 			await archiveInvoice(
 				payload,
 				staff.id,
 				order.id,
 				entry.id,
 				false,
-				async (login, messageId, copied, authorize) => {
+				async (login, messageId, copied, authorize, sentAt) => {
 					assert.equal(login.email, sender);
 					assert.equal(messageId, entry.message_id);
 					assert.deepEqual(copied, raw);
+					assert.equal(sentAt?.toISOString(), "2026-10-25T09:00:00.000Z");
 					await authorize();
 					return true;
 				},
+				true,
 			);
 			assert.equal(sent, 1);
 			assert.equal(
@@ -246,6 +733,14 @@ test("реальная БД: отправки, конкуренция, стат�
 					.imap_status,
 				"saved",
 			);
+			const [saved] = await rows<{
+				imap_attempts: number;
+				raw_message: Buffer | null;
+			}>(
+				db,
+				sql`SELECT imap_attempts, raw_message FROM order_invoice_attempts WHERE id = ${entry.id}`,
+			);
+			assert.deepEqual(saved, { imap_attempts: 4, raw_message: null });
 		},
 	);
 

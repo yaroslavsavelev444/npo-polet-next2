@@ -5,7 +5,10 @@ import {
 	mapProductToCardData,
 } from "@/modules/productCard";
 import { getApplicableDiscount } from "@/payload/services/discounts.service";
-import { getCachedProducts } from "@/payload/services/products.service";
+import {
+	fetchProductsByIds,
+	getCachedProducts,
+} from "@/payload/services/products.service";
 import {
 	getProductUnavailableLabel,
 	getProductUnavailableReason,
@@ -272,7 +275,11 @@ export async function buildCartView(
 
 		const reason = getProductUnavailableReason(product);
 		if (reason) {
-			unavailable.push(toUnavailableItem(product, raw.quantity, reason));
+			unavailable.push(
+				reason === "unpublished"
+					? toGoneItem(String(product.id), raw.quantity)
+					: toUnavailableItem(product, raw.quantity, reason),
+			);
 			continue;
 		}
 
@@ -298,15 +305,20 @@ export async function buildCartView(
  */
 export async function buildCartViewFromEntries(
 	entries: CartEntry[],
+	{ fresh = false } = {},
 ): Promise<CartView> {
 	if (entries.length === 0) return EMPTY_CART_VIEW;
 
 	const ids = entries.map((entry) => entry.productId);
-	const { docs } = await getCachedProducts({
-		ids,
-		limit: ids.length,
-		depth: 1,
-	});
+	const docs = fresh
+		? await fetchProductsByIds(ids.map(Number))
+		: (
+				await getCachedProducts({
+					ids,
+					limit: ids.length,
+					depth: 1,
+				})
+			).docs;
 	const byId = new Map(docs.map((product) => [String(product.id), product]));
 
 	const resolved: ResolvedEntry[] = [];
@@ -336,5 +348,5 @@ export async function buildCartViewFromEntries(
 		});
 	}
 
-	return composeCartView(resolved, unavailable, null);
+	return composeCartView(resolved, unavailable, null, fresh ? {} : undefined);
 }

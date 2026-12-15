@@ -1,0 +1,145 @@
+.page {
+	display: grid;
+	gap: 1.5rem;
+	padding-block: 1.5rem 4rem;
+}
+
+.filters {
+	display: flex;
+	align-items: end;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+
+.filters label {
+	display: grid;
+	gap: 0.3rem;
+	flex: 1 1 13rem;
+	min-width: 0;
+}
+
+.filters input,
+.filters select {
+	width: 100%;
+	min-height: 2.75rem;
+	padding: 0.5rem 0.65rem;
+	border: 1px solid var(--neutral-alpha-medium);
+	border-radius: 0.6rem;
+	background: var(--surface-background);
+	color: inherit;
+}
+
+.list,
+.group,
+.entryBody {
+	display: grid;
+	min-width: 0;
+	gap: 0.65rem;
+}
+
+.group {
+	padding: 0.85rem;
+	border: 1px solid var(--neutral-alpha-weak);
+	border-radius: 0.7rem;
+}
+
+.entry {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 0.7rem;
+	scroll-margin-top: calc(var(--sticky-header-height, 4rem) + 1rem);
+}
+
+.entry[data-status="current"] .title,
+.icon {
+	color: var(--brand-on-background-strong);
+}
+
+.entry:target {
+	outline: 2px solid var(--brand-on-background-strong);
+	outline-offset: 0.25rem;
+	border-radius: 0.3rem;
+}
+
+.title {
+	margin: 0;
+	font-size: 1.04rem;
+	font-weight: 650;
+	overflow-wrap: anywhere;
+}
+
+.meta,
+.payment {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem 0.85rem;
+	margin: 0;
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+}
+
+.meta {
+	color: var(--neutral-on-background-weak);
+}
+
+.meta a,
+.secondary {
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+
+.actions,
+.pagination {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.9rem;
+}
+
+.download,
+.secondary {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	min-height: 2.75rem;
+	font: inherit;
+	font-size: 0.875rem;
+	cursor: pointer;
+}
+
+.download {
+	justify-content: center;
+	padding: 0.4rem 0.8rem;
+	border: 1px solid var(--brand-on-background-strong);
+	border-radius: 0.5rem;
+	background: var(--neutral-alpha-weak);
+	color: var(--brand-on-background-strong);
+	font-weight: 650;
+}
+
+.secondary {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	text-align: start;
+}
+
+.history summary {
+	min-height: 2.75rem;
+	padding-block: 0.55rem;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+}
+
+.history .entry {
+	margin-block: 0.7rem;
+	padding-block: 0.65rem;
+	border-block-start: 1px solid var(--neutral-alpha-weak);
+}
+
+.page :focus-visible,
+.list :focus-visible {
+	outline: 2px solid var(--brand-on-background-strong);
+	outline-offset: 0.2rem;
+}

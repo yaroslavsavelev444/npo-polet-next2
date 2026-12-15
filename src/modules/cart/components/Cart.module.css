@@ -1484,3 +1484,65 @@
 	opacity: 1;
 	transform: none;
 }
+
+.calculation {
+	display: grid;
+	justify-items: start;
+	gap: 0.25rem;
+	min-width: 0;
+	margin-bottom: 0.375rem;
+}
+
+.calculationButton {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	min-height: 2rem;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--text-primary);
+	font: inherit;
+	font-size: 0.875rem;
+	text-align: left;
+	cursor: pointer;
+}
+
+.calculationButton:not(:disabled):hover {
+	text-decoration: underline;
+	text-underline-offset: 0.17em;
+}
+
+.calculationButton:disabled {
+	color: var(--text-muted);
+	cursor: default;
+}
+
+.calculationButton:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 0.25rem;
+	border-radius: 0.15rem;
+}
+
+.calculationFormat,
+.calculationNote {
+	color: var(--text-muted);
+	font-size: 0.75rem;
+}
+
+.calculationNote {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.calculationNote p {
+	margin: 0 0 0.2rem;
+}
+
+.calculationError {
+	color: var(--danger, var(--text-primary));
+}
+
+.totalsGrandValue[data-wide="true"] {
+	font-size: clamp(1.05rem, 5vw, 1.45rem);
+}

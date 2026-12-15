@@ -4,6 +4,7 @@ export const revalidate = 0;
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/modules/auth/lib/getCurrentUser";
+import { DocumentSession } from "@/modules/order-documents/components/DocumentSession";
 import {
 	getOrdersListView,
 	getOrdersSummary,
@@ -76,46 +77,48 @@ export default async function OrdersPage({ searchParams }: PageProps) {
 		// отступом padding="l". Первому экрану он мешает: полоса обязана идти
 		// во всю ширину окна и заезжать под шапку. Тот же приём, что на
 		// главной, контактах, витрине каталога и в кабинете.
-		<main
-			className="full-bleed min-h-screen"
-			style={{
-				marginTop: "calc(-1 * var(--responsive-space-l))",
-				marginBottom: "calc(-1 * var(--responsive-space-l))",
-			}}
-		>
-			<OrdersHero
-				breadcrumbs={BREADCRUMBS}
-				totalOrders={summary.total}
-				activeOrders={summary.active}
-			/>
+		<DocumentSession userId={user.id}>
+			<main
+				className="full-bleed min-h-screen"
+				style={{
+					marginTop: "calc(-1 * var(--responsive-space-l))",
+					marginBottom: "calc(-1 * var(--responsive-space-l))",
+				}}
+			>
+				<OrdersHero
+					breadcrumbs={BREADCRUMBS}
+					totalOrders={summary.total}
+					activeOrders={summary.active}
+				/>
 
-			<PageContainer className="pb-[4rem]">
-				{/* Панель — прямой потомок колонки, без обёртки: её собственный
+				<PageContainer className="pb-[4rem]">
+					{/* Панель — прямой потомок колонки, без обёртки: её собственный
 				    отступ задан в .rail, а обёртка ростом с панель отняла бы у
 				    position: sticky ход (разбор — в Catalog.module.css). */}
-				<div className="flex flex-col">
-					<OrdersRail
-						active={group}
-						counts={summary.byGroup}
-						totalDocs={result.totalDocs}
-					/>
-
-					<div className="mt-[1.5rem] sm:mt-[2rem]">
-						<OrdersPageClient
-							key={`${group}:${page}`}
-							initialResult={result}
-							group={group}
+					<div className="flex flex-col">
+						<OrdersRail
+							active={group}
+							counts={summary.byGroup}
+							totalDocs={result.totalDocs}
 						/>
 
-						<OrdersPagination
-							page={result.page}
-							totalPages={result.totalPages}
-							hasNextPage={result.hasNextPage}
-							hasPrevPage={result.hasPrevPage}
-						/>
+						<div className="mt-[1.5rem] sm:mt-[2rem]">
+							<OrdersPageClient
+								key={`${user.id}:${group}:${page}`}
+								initialResult={result}
+								group={group}
+							/>
+
+							<OrdersPagination
+								page={result.page}
+								totalPages={result.totalPages}
+								hasNextPage={result.hasNextPage}
+								hasPrevPage={result.hasPrevPage}
+							/>
+						</div>
 					</div>
-				</div>
-			</PageContainer>
-		</main>
+				</PageContainer>
+			</main>
+		</DocumentSession>
 	);
 }

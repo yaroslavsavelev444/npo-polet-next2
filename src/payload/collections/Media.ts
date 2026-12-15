@@ -1,5 +1,11 @@
+import { sql } from "@payloadcms/db-postgres";
 import type { CollectionConfig } from "payload";
-import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
+import { rows } from "../../modules/order-invoices/server/staff.ts";
+import { drizzleOf } from "../../modules/support-chat/server/db.ts";
+import {
+	isAdminOrSuperAdmin,
+	isStaffRole,
+} from "../access/isAdminOrSuperAdmin.ts";
 
 export const Media: CollectionConfig = {
 	slug: "media",
@@ -35,7 +41,27 @@ export const Media: CollectionConfig = {
 		],
 	},
 	access: {
-		read: () => true, // публичный доступ на чтение
+		read: async ({ req, data, isReadingStaticFile }) => {
+			const db = drizzleOf(req.payload);
+			if (isReadingStaticFile && typeof data?.filename === "string") {
+				const [reserved] = await rows(
+					db,
+					sql`
+					SELECT 1 FROM order_private_media WHERE filenames @> ARRAY[${data.filename}]::text[] LIMIT 1
+				`,
+				);
+				return !reserved;
+			}
+			if (req.user?.collection === "admins" && isStaffRole(req.user.role))
+				return true;
+			const reserved = await rows<{ media_id: number }>(
+				db,
+				sql`SELECT media_id FROM order_private_media`,
+			);
+			return reserved.length
+				? { id: { not_in: reserved.map((file) => file.media_id) } }
+				: true;
+		},
 		create: isAdminOrSuperAdmin,
 		update: isAdminOrSuperAdmin,
 		delete: isAdminOrSuperAdmin,

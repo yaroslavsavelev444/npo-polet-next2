@@ -122,7 +122,18 @@ export function OrdersPageClient({ initialResult, group }: Props) {
 					...prev,
 					[orderId]: {
 						kind: "ready",
-						detail: { ...current.detail, status, canCancel },
+						detail: {
+							...current.detail,
+							status,
+							canCancel,
+							documents: current.detail.documents.map((group) => ({
+								...group,
+								documents: group.documents.map((file) => ({
+									...file,
+									payable: false,
+								})),
+							})),
+						},
 					},
 				};
 			});

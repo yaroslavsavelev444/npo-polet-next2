@@ -22,7 +22,7 @@ interface OrderPriceSummaryProps {
 	paymentStatus?: PaymentStatus;
 }
 
-const PAYMENT_STATUS_CLASS: Record<PaymentStatus, string> = {
+const PAYMENT_STATUS_CLASS: Record<NonNullable<PaymentStatus>, string> = {
 	pending: styles.statusWait,
 	paid: styles.statusDone,
 	failed: styles.statusStopped,
@@ -104,12 +104,12 @@ export function OrderPriceSummary({
 
 				<div className={styles.sumTotal}>
 					<dt className={styles.sumTotalLabel}>
-						К оплате
+						Сумма заказа
 						{paymentStatus && (
 							<span
 								className={`${styles.status} ${PAYMENT_STATUS_CLASS[paymentStatus]}`}
 							>
-								{PAYMENT_STATUS_LABELS[paymentStatus]}
+								Статус оплаты: {PAYMENT_STATUS_LABELS[paymentStatus]}
 							</span>
 						)}
 					</dt>

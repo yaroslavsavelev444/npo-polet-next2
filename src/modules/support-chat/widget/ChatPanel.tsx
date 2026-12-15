@@ -215,10 +215,20 @@ export function ChatPanel({
 	useEffect(() => {
 		if (!request || !draftKey) return;
 		changeDraft((current) => {
-			if (current.text || current.attachments.length || current.uploading)
+			if (
+				!request.draftText &&
+				(current.text || current.attachments.length || current.uploading)
+			)
 				return current;
+			const merged = [request.draftText?.trimEnd(), current.text]
+				.filter(Boolean)
+				.join("\n\n");
 			return {
 				...current,
+				text:
+					request.draftText && merged.length <= MESSAGE_MAX_LENGTH
+						? merged
+						: current.text,
 				context: request.context ?? current.context,
 				topic: request.topic ?? current.topic,
 			};

@@ -27,6 +27,7 @@ export default function UserMenu({ user }: Props) {
 			items={[
 				{ label: "Профиль", href: "/profile" },
 				{ label: "Мои заказы", href: "/orders" },
+				{ label: "Мои документы", href: "/profile/documents" },
 				{ label: "Мои отзывы", href: "/profile/reviews" },
 				{ label: "Мои обращения", href: "/profile/support" },
 			]}

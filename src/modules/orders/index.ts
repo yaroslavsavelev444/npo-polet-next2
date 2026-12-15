@@ -54,7 +54,6 @@ export {
 } from "./lib/status-view";
 
 export type {
-	OrderAttachment,
 	OrderDetailView,
 	OrderFilterGroup,
 	OrderItemPreview,

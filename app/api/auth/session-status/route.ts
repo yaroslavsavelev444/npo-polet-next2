@@ -13,16 +13,22 @@ export async function GET(req: NextRequest) {
 
 	const status = await resolveSessionStatus(payload, req.headers, sessionId);
 	if (!status) {
-		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+		return NextResponse.json(
+			{ error: "Unauthorized" },
+			{ status: 401, headers: { "Cache-Control": "private, no-store" } },
+		);
 	}
 
 	// Ответ 200 сам по себе означает полностью авторизованного пользователя:
 	// payload-token, по которому resolveSessionStatus его опознал, выдаётся
 	// только после подтверждения OTP (см. verifyOtp.ts).
-	return NextResponse.json({
-		authenticated: true,
-		user: { email: status.email },
-	});
+	return NextResponse.json(
+		{
+			authenticated: true,
+			user: { id: status.userId, email: status.email },
+		},
+		{ headers: { "Cache-Control": "private, no-store" } },
+	);
 }
 
 export const runtime = "nodejs";

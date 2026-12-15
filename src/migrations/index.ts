@@ -42,6 +42,8 @@ import * as migration_20261205_130000_faq_answer_feedback from "./20261205_13000
 
 import * as migration_20261208_120000_manager_work_read_state from "./20261208_120000_manager_work_read_state.ts";
 
+import * as migration_20261214_120000_order_documents from "./20261214_120000_order_documents.ts";
+
 export const migrations = [
 	{
 		up: migration_20260708_081550_initial.up,
@@ -252,5 +254,10 @@ export const migrations = [
 		up: migration_20261210_120000_order_invoices.up,
 		down: migration_20261210_120000_order_invoices.down,
 		name: "20261210_120000_order_invoices",
+	},
+	{
+		up: migration_20261214_120000_order_documents.up,
+		down: migration_20261214_120000_order_documents.down,
+		name: "20261214_120000_order_documents",
 	},
 ];

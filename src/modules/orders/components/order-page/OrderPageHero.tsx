@@ -67,17 +67,6 @@ export function OrderPageHero({ order, breadcrumbs }: Props) {
 	// обещание, которого никто не давал.
 	const showCallPromise = view.tone === "wait" && Boolean(order.contact.phone);
 
-	// Подпись к сумме обязана говорить правду о ней. «К оплате» над отменённым
-	// заказом обещает платёж, которого не будет, а над оплаченным — платёж,
-	// который уже состоялся. Сама сумма показывается во всех трёх случаях: это
-	// стоимость заказа, и её проверяют независимо от того, чем он кончился.
-	const totalLabel =
-		view.tone === "stopped"
-			? "сумма заказа"
-			: order.payment.status === "paid"
-				? "оплачено"
-				: "к оплате";
-
 	return (
 		<section
 			className={styles.pageHero}
@@ -121,7 +110,7 @@ export function OrderPageHero({ order, breadcrumbs }: Props) {
 					</div>
 
 					<p className={styles.heroTotal}>
-						<span className={catalog.micro}>{totalLabel}</span>
+						<span className={catalog.micro}>сумма заказа</span>
 						<span className={styles.heroTotalValue}>
 							{formatPrice(order.pricing.total)}
 						</span>
@@ -181,7 +170,9 @@ export function OrderPageHero({ order, breadcrumbs }: Props) {
 						<dd className={styles.heroFactValue}>
 							{PAYMENT_METHOD_LABELS[order.payment.method]}
 							<span className={styles.heroFactMuted}>
-								{PAYMENT_STATUS_LABELS[order.payment.status]}
+								{order.payment.status
+									? PAYMENT_STATUS_LABELS[order.payment.status]
+									: "Статус оплаты не указан"}
 							</span>
 						</dd>
 					</div>

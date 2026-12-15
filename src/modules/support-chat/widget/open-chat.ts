@@ -18,6 +18,7 @@ export const OPEN_CHAT_EVENT = "support-chat:open";
 
 export interface OpenChatDetail {
 	context?: MessageContext;
+	draftText?: string;
 	topic?: SupportTopic;
 }
 

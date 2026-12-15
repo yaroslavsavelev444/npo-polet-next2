@@ -171,6 +171,7 @@ export function scopedOrders(
 			o.payment_status::text AS payment_status,
 			o.payment_paid_at,
 			o.payment_invoice_file_id,
+			o.document_owner_version,
 			o.delivery_method::text AS delivery_method,
 			o.delivery_pickup_point_id,
 			o.source::text AS source,

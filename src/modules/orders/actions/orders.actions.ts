@@ -2,6 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/modules/auth/lib/getCurrentUser";
+import { listOrderDocuments } from "@/modules/order-documents/server/customer";
+import { drizzleOf } from "@/modules/support-chat/server/db";
+import { getPayloadInstance } from "@/payload/services/getPayload";
 import {
 	cancelOrderForUser,
 	getOrderByIdForUser,
@@ -66,5 +69,18 @@ export async function getOrderDetailAction(
 		return { success: false, message: "Заказ не найден" };
 	}
 
-	return { success: true, data: mapOrderToDetailView(order) };
+	try {
+		const documents = await listOrderDocuments(
+			drizzleOf(await getPayloadInstance()),
+			user.id,
+			order.id,
+		);
+		return { success: true, data: mapOrderToDetailView(order, documents) };
+	} catch {
+		console.error("[order-documents] order detail query failed");
+		return {
+			success: false,
+			message: "Не удалось загрузить документы. Повторите попытку.",
+		};
+	}
 }

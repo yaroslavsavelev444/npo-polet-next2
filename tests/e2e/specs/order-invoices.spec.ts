@@ -9,6 +9,15 @@ const origin = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 test.use({ storageState: path.join(__dirname, "../.auth/admin-state.json") });
 test.setTimeout(180_000);
 
+test.beforeEach(async ({ context }) => {
+	const localOrigin = new URL(origin).origin;
+	await context.route(/^https?:\/\//, (route) =>
+		new URL(route.request().url()).origin === localOrigin
+			? route.continue()
+			: route.abort(),
+	);
+});
+
 async function attachTestInvoice(page: Page) {
 	const filename = `Счёт E2E ${Date.now()}.pdf`;
 	await page.getByLabel("Файл счёта", { exact: true }).setInputFiles({
@@ -52,12 +61,25 @@ test("обзор заказа, копирование и несохранённ�
 	).toBeVisible();
 	await expect(page.locator("#field-notes")).toBeHidden();
 
-	await page
-		.getByRole("button", { name: "Скопировать: Номер", exact: true })
-		.click();
+	const orderValue = page.getByRole("button", {
+		name: `Скопировать: Номер — ${legacyOrder}`,
+		exact: true,
+	});
+	await orderValue.getByText(legacyOrder, { exact: true }).click();
+	await expect(orderValue.getByRole("status")).toHaveText("Скопировано");
 	await expect
 		.poll(() => page.evaluate(() => navigator.clipboard.readText()))
 		.toBe(legacyOrder);
+
+	const address = "г. Тула, ул. Старая, д. 7, кв. 3";
+	const addressValue = page.getByRole("button").filter({
+		has: page.getByText(address, { exact: true }),
+	});
+	await addressValue.focus();
+	await addressValue.press("Enter");
+	await expect
+		.poll(() => page.evaluate(() => navigator.clipboard.readText()))
+		.toBe(address);
 
 	await edit.click();
 	await page.locator("#field-notes").fill(note);

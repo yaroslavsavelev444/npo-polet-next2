@@ -4,7 +4,8 @@ import { ImageOff, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { formatPrice, getProductHref } from "@/modules/productCard";
+import { getProductHref } from "@/modules/productCard";
+import { formatCartPrice } from "../lib/cart-money";
 import type { CartItemOperation } from "../store/cart-panel.store";
 import type { CartItemView } from "../types";
 import styles from "./Cart.module.css";
@@ -124,7 +125,7 @@ export function CartLineItem({
 						</div>
 
 						<p className={styles.itemMeta}>
-							<span>{formatPrice(item.unitFinalPrice)} / шт.</span>
+							<span>{formatCartPrice(item.unitFinalPrice)} / шт.</span>
 							{product.status === "preorder" && <span>Под заказ</span>}
 							{belowMinimum && (
 								<span className={styles.itemMetaWarning}>
@@ -147,14 +148,14 @@ export function CartLineItem({
 							<p className={styles.itemPrice}>
 								{hasDiscount && (
 									<span className={styles.itemPriceOld}>
-										{formatPrice(subtotalWithoutDiscount)}
+										{formatCartPrice(subtotalWithoutDiscount)}
 									</span>
 								)}
 								<span
 									className={styles.itemPriceNow}
 									data-changed={changed || undefined}
 								>
-									{formatPrice(subtotal)}
+									{formatCartPrice(subtotal)}
 								</span>
 							</p>
 						</div>

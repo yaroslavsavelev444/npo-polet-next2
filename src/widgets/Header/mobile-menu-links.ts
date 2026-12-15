@@ -63,6 +63,7 @@ export function getSecondaryLinks(isAuthenticated: boolean): MobileNavLink[] {
 
 	return [
 		{ label: "Избранное", href: "/wishlist" },
+		{ label: "Мои документы", href: "/profile/documents" },
 		{ label: "Мои отзывы", href: "/profile/reviews" },
 		{ label: "Мои обращения", href: "/profile/support" },
 		{ label: "Соглашения", href: "/consents" },

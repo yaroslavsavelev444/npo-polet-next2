@@ -230,47 +230,108 @@ test("статус оплаты меняется только для подхо�
 	);
 });
 
-test("IMAP ищет исходный Message-ID перед APPEND и повторно использует готовую копию", async () => {
+test("при отказе поиска Яндекса копия сохраняется один раз с датой исходной отправки", async () => {
 	const messageId = "<invoice.local@example.com>";
 	const raw = Buffer.from("prepared MIME");
-	let found = false;
+	const sentAt = new Date("2026-12-10T09:00:00Z");
 	let appended = 0;
 	let released = 0;
 	const client = {
-		getMailboxLock: async (path: string) => ({
-			path,
+		mailbox: { exists: 20 },
+		getMailboxLock: async () => ({
+			path: "Sent",
 			release: () => {
 				released += 1;
 			},
 		}),
 		search: async (query: unknown) => {
 			assert.deepEqual(query, { header: { "message-id": messageId } });
-			return found ? [40] : [];
+			return false;
 		},
-		fetchOne: async () => ({ uid: 40, seq: 1, envelope: { messageId } }),
-		append: async (path: string, message: Buffer) => {
+		fetch: async function* (range: unknown) {
+			assert.equal(range, "1:20");
+			yield { seq: 1, uid: 1, envelope: { messageId: "<other@example.com>" } };
+			if (appended)
+				yield {
+					seq: 1,
+					uid: 1,
+					envelope: { messageId: "invoice.local@example.com" },
+				};
+		},
+		append: async (
+			path: string,
+			message: Buffer,
+			flags?: string[],
+			date?: Date,
+		) => {
 			assert.equal(path, "Sent");
 			assert.equal(message, raw);
+			assert.deepEqual(flags, ["\\Seen"]);
+			assert.equal(date, sentAt);
 			appended += 1;
-			found = true;
-			return { destination: path, uid: 40 };
+			return { destination: path };
 		},
 	} as Parameters<typeof ensureSentCopy>[0];
 	const check = async () => {
 		assert.equal(appended, 0);
 	};
 	assert.equal(
-		await ensureSentCopy(client, "Sent", messageId, null, check),
+		await ensureSentCopy(client, "Sent", messageId, null, check, sentAt),
 		false,
 	);
 	assert.equal(
-		await ensureSentCopy(client, "Sent", messageId, raw, check),
+		await ensureSentCopy(client, "Sent", messageId, raw, check, sentAt),
 		true,
 	);
 	assert.equal(
-		await ensureSentCopy(client, "Sent", messageId, raw, check),
+		await ensureSentCopy(client, "Sent", messageId, raw, check, sentAt),
 		true,
 	);
 	assert.equal(appended, 1);
 	assert.equal(released, 3);
+});
+
+test("ищет старый Message-ID по дате и сохраняет копию только после проверки", async () => {
+	const messageId = "<invoice.old@example.com>";
+	const sentAt = new Date("2026-10-25T09:00:00Z");
+	const raw = Buffer.from("prepared MIME");
+	let dateResult: number[] | false = [41];
+	const client = {
+		mailbox: { exists: 540 },
+		getMailboxLock: async () => ({ path: "Sent", release() {} }),
+		search: async (query: {
+			header?: unknown;
+			since?: Date;
+			before?: Date;
+		}) => {
+			if (query.header) return [];
+			assert.equal(query.since?.toISOString(), "2026-10-24T09:00:00.000Z");
+			assert.equal(query.before?.toISOString(), "2026-10-27T09:00:00.000Z");
+			return dateResult;
+		},
+		fetch: async function* (range: unknown) {
+			if (typeof range === "string") {
+				assert.equal(range, "341:540");
+				yield {
+					seq: 1,
+					uid: 1,
+					envelope: { messageId: "<recent@example.com>" },
+				};
+			} else {
+				assert.deepEqual(range, [41]);
+				yield { seq: 1, uid: 41, envelope: { messageId } };
+			}
+		},
+		append: async () => assert.fail("Нельзя добавлять копию до проверки"),
+	} as Parameters<typeof ensureSentCopy>[0];
+	const authorize = async () => assert.fail("APPEND не требуется");
+	assert.equal(
+		await ensureSentCopy(client, "Sent", messageId, raw, authorize, sentAt),
+		true,
+	);
+	dateResult = false;
+	await assert.rejects(
+		() => ensureSentCopy(client, "Sent", messageId, raw, authorize, sentAt),
+		/Не удалось проверить старые письма/,
+	);
 });

@@ -1,11 +1,6 @@
+import type { CustomerDocumentGroup } from "@/modules/order-documents/types";
+import type { Order, PickupPoint, TransportCompany } from "@/payload-types";
 import type {
-	Media,
-	Order,
-	PickupPoint,
-	TransportCompany,
-} from "@/payload-types";
-import type {
-	OrderAttachment,
 	OrderDetailView,
 	OrderListItemView,
 	OrderStatusHistoryEntry,
@@ -45,59 +40,6 @@ export function mapOrderToListItem(order: Order): OrderListItemView {
 	};
 }
 
-/** Определяет тип вложения по MIME-типу для выбора способа отображения. */
-function resolveAttachmentKind(
-	mimeType: string | null,
-): OrderAttachment["kind"] {
-	if (!mimeType) return "document";
-	if (mimeType.startsWith("image/")) return "image";
-	if (mimeType === "application/pdf") return "pdf";
-	return "document";
-}
-
-function mapMediaToAttachment(
-	media: Media,
-	label: string,
-): OrderAttachment | null {
-	if (!media.url) return null;
-	const mimeType = media.mimeType ?? null;
-	const kind = resolveAttachmentKind(mimeType);
-	const previewUrl =
-		kind === "image"
-			? (media.sizes?.thumbnail?.url ?? media.thumbnailURL ?? media.url)
-			: null;
-
-	return {
-		id: String(media.id),
-		label,
-		filename: media.filename ?? label,
-		url: media.url,
-		previewUrl,
-		mimeType,
-		kind,
-		filesize: media.filesize ?? null,
-	};
-}
-
-/**
- * Собирает вложения, прикреплённые администратором. Сейчас единственный источник —
- * `payment.invoiceFile` (счёт для оплаты по счёту). Функция намеренно построена
- * как список, чтобы новые источники вложений добавлялись без изменения UI.
- */
-function collectAttachments(order: Order): OrderAttachment[] {
-	const attachments: OrderAttachment[] = [];
-
-	if (isPopulated<Media>(order.payment.invoiceFile)) {
-		const invoice = mapMediaToAttachment(
-			order.payment.invoiceFile,
-			"Счёт на оплату",
-		);
-		if (invoice) attachments.push(invoice);
-	}
-
-	return attachments;
-}
-
 function mapStatusHistory(order: Order): OrderStatusHistoryEntry[] {
 	return (order.statusHistory ?? []).map((entry) => ({
 		status: entry.status,
@@ -106,7 +48,10 @@ function mapStatusHistory(order: Order): OrderStatusHistoryEntry[] {
 	}));
 }
 
-export function mapOrderToDetailView(order: Order): OrderDetailView {
+export function mapOrderToDetailView(
+	order: Order,
+	documents: CustomerDocumentGroup[],
+): OrderDetailView {
 	const transportCompany = isPopulated<TransportCompany>(
 		order.delivery.transportCompany,
 	)
@@ -159,11 +104,11 @@ export function mapOrderToDetailView(order: Order): OrderDetailView {
 		},
 		payment: {
 			method: order.payment.method,
-			status: order.payment.status ?? "pending",
+			status: order.payment.status ?? null,
 			paidAt: order.payment.paidAt ?? null,
 		},
 		statusHistory: mapStatusHistory(order),
-		attachments: collectAttachments(order),
+		documents,
 		notes: order.notes ?? null,
 		companyInfo: order.companyInfo
 			? {

@@ -555,6 +555,17 @@ cmd_deploy() {
         fail "Миграции не применились — выкладка остановлена, работает прежняя версия"
     fi
 
+    # Перенос выполняется после резервного копирования и миграций, до
+    # подмены приложения. Том доступен только на чтение. Повтор безопасен.
+    log "📄 Перенос прежних вложений заказов"
+    if ! COMPOSE_PROFILES=tools compose run --rm --no-deps \
+            --volume "${MEDIA_VOLUME}:/app/legacy-media:ro" migrate \
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            --import ./tests/support/next-subpath-resolver.mjs \
+            scripts/import-legacy-order-documents.ts /app/legacy-media; then
+        fail "Перенос прежних вложений не завершён — работает прежняя версия"
+    fi
+
     # ── 4. Запуск. Health-gate внутри `--wait`, затем проверка с хоста.
     log "🔄 Запуск сервисов"
     if ! up_and_wait || ! wait_host_port; then

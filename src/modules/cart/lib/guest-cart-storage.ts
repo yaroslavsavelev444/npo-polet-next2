@@ -1,5 +1,9 @@
 // src/modules/cart/lib/guest-cart-storage.ts
 import type { CartEntry } from "../types";
+import {
+	MAX_GUEST_ENTRIES as MAX_ENTRIES,
+	MAX_ITEM_QUANTITY as MAX_QUANTITY,
+} from "./cart-entries.ts";
 
 /**
  * Гостевая корзина в localStorage.
@@ -22,12 +26,6 @@ import type { CartEntry } from "../types";
  */
 
 const STORAGE_KEY = "polet:cart:guest:v1";
-
-/** Тот же предел, что и на сервере (MAX_GUEST_ENTRIES в cart.actions.ts). */
-const MAX_ENTRIES = 50;
-
-/** Тот же предел, что и на сервере (MAX_ITEM_QUANTITY в cart.actions.ts). */
-const MAX_QUANTITY = 1000;
 
 interface StoredCart {
 	v: 1;
