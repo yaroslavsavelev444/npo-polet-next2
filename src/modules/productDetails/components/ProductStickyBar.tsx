@@ -78,9 +78,11 @@ export function ProductStickyBar({ product, cardData, watchId }: Props) {
 
 				<span className={styles.stickyPrice}>
 					<span className={styles.stickyPriceValue}>
-						{formatPrice(product.finalPrice)}
+						{product.finalPrice == null
+							? "Скоро в продаже"
+							: formatPrice(product.finalPrice)}
 					</span>
-					{product.hasDiscount && (
+					{product.hasDiscount && product.priceForIndividual != null && (
 						<span className={styles.stickyPriceOld}>
 							{formatPrice(product.priceForIndividual)}
 						</span>

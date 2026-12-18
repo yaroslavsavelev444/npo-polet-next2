@@ -18,6 +18,7 @@ const MAX_LIMIT = 48;
 const ALLOWED_STATUSES = [
 	"available",
 	"preorder",
+	"coming_soon",
 	"out_of_stock",
 	"discontinued",
 ] as const;

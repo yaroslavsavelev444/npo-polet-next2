@@ -25,6 +25,7 @@ export interface UseRestockSubscriptionResult {
 export function useRestockSubscription(
 	productId: string,
 	productTitle: string,
+	event: "о поступлении" | "о начале продаж" = "о поступлении",
 ): UseRestockSubscriptionResult {
 	const [isPending, setIsPending] = useState(false);
 	const isSubscribed = useRestockStore((s) => s.productIds.has(productId));
@@ -47,7 +48,7 @@ export function useRestockSubscription(
 				setSubscribed(productId, result.data.subscribed);
 				if (result.data.subscribed) {
 					appToast.success(
-						`Сообщим о поступлении «${productTitle}» — уведомление появится в колокольчике`,
+						`Сообщим ${event} «${productTitle}» — уведомление появится в колокольчике`,
 					);
 				} else {
 					appToast.info(`Больше не ждём «${productTitle}»`);
@@ -59,8 +60,7 @@ export function useRestockSubscription(
 
 			if (result.error === "AUTH_REQUIRED") {
 				openAuthOverlay({
-					reason:
-						"Уведомление о поступлении приходит в аккаунт. Войдите — подписка оформится сразу после этого.",
+					reason: `Уведомление ${event} придёт в аккаунт. После входа подписка оформится автоматически.`,
 					onSuccess: async () => {
 						const retry = await setRestockSubscriptionAction(productId, true);
 						// Вошёл другой пользователь — список его подписок другой.
@@ -69,7 +69,7 @@ export function useRestockSubscription(
 						if (retry.success) {
 							useRestockStore.getState().set(productId, true);
 							appToast.success(
-								`Сообщим о поступлении «${productTitle}» — уведомление появится в колокольчике`,
+								`Сообщим ${event} «${productTitle}» — уведомление появится в колокольчике`,
 							);
 						} else {
 							appToast.warning(retry.message);
@@ -86,7 +86,7 @@ export function useRestockSubscription(
 		} finally {
 			setIsPending(false);
 		}
-	}, [isSubscribed, productId, productTitle, setSubscribed]);
+	}, [event, isSubscribed, productId, productTitle, setSubscribed]);
 
 	return { isSubscribed, isPending, toggle };
 }

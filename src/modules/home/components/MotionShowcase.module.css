@@ -839,7 +839,16 @@
    Планшет и телефон
    =========================================================================== */
 
-@media (max-width: 1100px) {
+/* Размеры титров для широких глифов Palui. */
+.stage[data-showcase="vooltoor-10d-v2"] .introName {
+	font-size: min(5.8vw, 106px);
+}
+
+.stage[data-showcase="vooltoor-10d-v2"] .finaleSpec dd {
+	font-size: min(1.95vw, 32px);
+}
+
+@media (max-width: 1279px) {
 	.meta {
 		display: none;
 	}
@@ -857,7 +866,58 @@
 	}
 }
 
+@media (min-width: 768px) and (max-width: 1050px) {
+	.menu {
+		max-width: 61%;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.item {
+		flex: none;
+	}
+
+	.headKicker {
+		max-width: 29vw;
+		line-height: 1.4;
+	}
+}
+
 @media (max-width: 767px) {
+	.stage[data-showcase="vooltoor-10d-v2"] .intro {
+		top: 20%;
+	}
+
+	.stage[data-showcase="vooltoor-10d-v2"] .introName {
+		font-size: min(9vw, 48px);
+	}
+
+	.stage[data-showcase="vooltoor-10d-v2"] .headName {
+		font-size: min(3.55vw, 16px);
+	}
+
+	.stage[data-showcase="vooltoor-10d-v2"] .specValue {
+		font:
+			700 min(4vw, 18px) / 1.1 var(--font-sans, system-ui),
+			sans-serif;
+		text-transform: none;
+		white-space: nowrap;
+	}
+
+	.stage[data-showcase="vooltoor-10d-v2"] .finaleSpecs {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+	}
+
+	.stage[data-showcase="vooltoor-10d-v2"] .finaleSpec dd {
+		font-size: min(3.65vw, 20px);
+		white-space: nowrap;
+	}
+
+	.stage[data-showcase="vooltoor-10d-v2"] .slogan {
+		font-size: min(4.35vw, 24px);
+	}
+
 	.stage {
 		--pad: 16px;
 	}

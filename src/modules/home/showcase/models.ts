@@ -25,7 +25,7 @@ import {
 /* Утилиты геометрии                                                          */
 /* ========================================================================== */
 
-function merge(geometries: THREE.BufferGeometry[]) {
+export function merge(geometries: THREE.BufferGeometry[]) {
 	const prepared = geometries.map((g) => {
 		const ng = g.index ? g.toNonIndexed() : g;
 		for (const name of Object.keys(ng.attributes)) {
@@ -66,12 +66,12 @@ function extrudeSide(
 	return g;
 }
 
-function box(w: number, h: number, d: number, x = 0, y = 0, z = 0) {
+export function box(w: number, h: number, d: number, x = 0, y = 0, z = 0) {
 	return new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 }
 
 /** Цилиндр вдоль z. */
-function cylZ(
+export function cylZ(
 	r: number,
 	len: number,
 	z0: number,
@@ -86,7 +86,15 @@ function cylZ(
 }
 
 /** Цилиндр вдоль y. */
-function cylY(r: number, h: number, x = 0, y = 0, z = 0, seg = 18, r2 = r) {
+export function cylY(
+	r: number,
+	h: number,
+	x = 0,
+	y = 0,
+	z = 0,
+	seg = 18,
+	r2 = r,
+) {
 	return new THREE.CylinderGeometry(r2, r, h, seg, 1).translate(
 		x,
 		y + h / 2,
@@ -94,7 +102,7 @@ function cylY(r: number, h: number, x = 0, y = 0, z = 0, seg = 18, r2 = r) {
 	);
 }
 
-function ringZ(r: number, tube: number, z: number, y = 0, x = 0) {
+export function ringZ(r: number, tube: number, z: number, y = 0, x = 0) {
 	return new THREE.TorusGeometry(r, tube, 6, 48).translate(x, y, z);
 }
 
@@ -106,7 +114,7 @@ function anchor(parent: THREE.Object3D, x: number, y: number, z: number) {
 }
 
 /** Светящийся элемент без френеля: кольца, резьба, провода. */
-function glowMesh(
+export function glowMesh(
 	geometry: THREE.BufferGeometry,
 	color: THREE.Color,
 	opacity = 1,
@@ -339,14 +347,18 @@ export interface Copter {
 	spin: (angle: number, speed: number) => void;
 }
 
-function makeRotors(
+export function makeRotors(
 	parent: THREE.Object3D,
 	motors: THREE.Vector3[],
 	propR: number,
 	color: THREE.Color,
 	bladeColor: THREE.Color,
+	bladeGeo: THREE.BufferGeometry = new THREE.BoxGeometry(
+		propR * 2,
+		propR * 0.02,
+		propR * 0.16,
+	),
 ): Rotor[] {
-	const bladeGeo = new THREE.BoxGeometry(propR * 2, propR * 0.02, propR * 0.16);
 	const bladeMat = new THREE.MeshBasicMaterial({
 		color: bladeColor,
 		transparent: true,
@@ -388,7 +400,7 @@ function makeRotors(
 	});
 }
 
-function spinner(rotors: Rotor[]) {
+export function spinner(rotors: Rotor[]) {
 	return (angle: number, speed: number) => {
 		for (const r of rotors) {
 			r.blades.rotation.y = angle * r.dir + r.dir * 0.7;

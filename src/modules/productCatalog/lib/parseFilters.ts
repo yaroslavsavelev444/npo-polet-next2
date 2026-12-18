@@ -6,7 +6,7 @@ const catalogFiltersSchema = z.object({
 	priceFrom: z.coerce.number().min(0).optional(),
 	priceTo: z.coerce.number().min(0).optional(),
 	status: z
-		.enum(["all", "available", "preorder", "out_of_stock"])
+		.enum(["all", "available", "preorder", "coming_soon", "out_of_stock"])
 		.optional()
 		.default("all"),
 	sort: z

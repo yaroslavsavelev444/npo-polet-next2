@@ -47,7 +47,10 @@ export interface ProductJsonLdReview {
 	createdAt: string;
 }
 
-const AVAILABILITY_SCHEMA_MAP: Record<ProductCardData["status"], string> = {
+const AVAILABILITY_SCHEMA_MAP: Record<
+	Exclude<ProductCardData["status"], "coming_soon">,
+	string
+> = {
 	available: "https://schema.org/InStock",
 	preorder: "https://schema.org/PreOrder",
 	out_of_stock: "https://schema.org/OutOfStock",
@@ -78,7 +81,7 @@ export interface ProductJsonLd {
 		author: { "@type": "Person"; name: string };
 		reviewRating: { "@type": "Rating"; ratingValue: number; bestRating: 5 };
 	}>;
-	offers: {
+	offers?: {
 		"@type": "Offer";
 		url: string;
 		priceCurrency: "RUB";
@@ -103,11 +106,6 @@ export function buildProductJsonLd(
 	canonicalUrl: string,
 	reviews: ProductJsonLdReview[] = [],
 ): ProductJsonLd {
-	const { finalPrice } = calculatePriceBreakdown(
-		product.priceForIndividual,
-		product.discount,
-	);
-
 	const jsonLd: ProductJsonLd = {
 		"@context": "https://schema.org",
 		"@type": "Product",
@@ -128,7 +126,13 @@ export function buildProductJsonLd(
 		...(product.brand
 			? { brand: { "@type": "Brand" as const, name: product.brand } }
 			: {}),
-		offers: {
+	};
+	if (product.status !== "coming_soon" && product.priceForIndividual != null) {
+		const { finalPrice } = calculatePriceBreakdown(
+			product.priceForIndividual,
+			product.discount,
+		);
+		jsonLd.offers = {
 			"@type": "Offer",
 			url: canonicalUrl,
 			priceCurrency: "RUB",
@@ -140,8 +144,8 @@ export function buildProductJsonLd(
 				name: SITE_NAME,
 			},
 			hasMerchantReturnPolicy: MERCHANT_RETURN_POLICY,
-		},
-	};
+		};
+	}
 
 	// aggregateRating добавляем только если реально есть отзывы — Google
 	// штрафует за фиктивный/нулевой рейтинг в structured data.
@@ -185,10 +189,14 @@ export function buildProductMetadata(
 		canonicalUrl: string;
 	},
 ): Metadata {
-	const title = options.metaTitle || `${product.title} — купить | ${SITE_NAME}`;
+	const title =
+		options.metaTitle ||
+		`${product.title} — ${product.status === "coming_soon" ? "скоро в продаже" : "купить"} | ${SITE_NAME}`;
 	const description =
 		options.metaDescription ||
 		product.description?.slice(0, 160) ||
+		(product.status === "coming_soon" &&
+			`${product.title} — скоро в продаже.`) ||
 		`${product.title} — характеристики, цена и наличие. Купить с доставкой.`;
 
 	const primaryImage = product.images[0]?.url;

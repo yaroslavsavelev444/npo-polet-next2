@@ -296,7 +296,7 @@ function scoreProducts(
 			query: query.raw,
 			title: row.title ?? "",
 			secondary: secondaryOf(row),
-			available: row.status !== "out_of_stock",
+			available: row.status !== "out_of_stock" && row.status !== "coming_soon",
 			similarity: row.similarity === null ? undefined : Number(row.similarity),
 		}),
 		matchedSpec:

@@ -119,7 +119,27 @@ export const Products: CollectionConfig = {
 				{
 					name: "priceForIndividual",
 					type: "number",
-					required: true,
+					admin: {
+						description:
+							"Для статуса «Скоро в продаже» оставьте поле пустым. Для начала продаж укажите цену и выберите «Доступен».",
+					},
+					validate: (
+						value: number | null | undefined,
+						{ data }: { data?: { inventory?: { status?: string | null } } },
+					) => {
+						const status = data?.inventory?.status;
+						if (status === "coming_soon") {
+							return (
+								value == null || "Для статуса «Скоро в продаже» очистите цену."
+							);
+						}
+						return (
+							(typeof value === "number" &&
+								Number.isFinite(value) &&
+								value > 0) ||
+							"Укажите цену больше нуля."
+						);
+					},
 					min: 0,
 					label: "Цена для физ. лиц",
 				},
@@ -185,6 +205,7 @@ export const Products: CollectionConfig = {
 					options: [
 						{ label: "Доступен", value: "available" },
 						{ label: "Предзаказ", value: "preorder" },
+						{ label: "Скоро в продаже", value: "coming_soon" },
 						{ label: "Нет в наличии", value: "out_of_stock" },
 						{ label: "Снят с производства", value: "discontinued" },
 					],

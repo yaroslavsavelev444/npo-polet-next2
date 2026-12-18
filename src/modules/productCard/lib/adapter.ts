@@ -45,6 +45,7 @@ function mapStatus(status: RawInventoryStatus): ProductAvailabilityStatus {
 	switch (status) {
 		case "available":
 		case "preorder":
+		case "coming_soon":
 		case "out_of_stock":
 		case "discontinued":
 			return status;
@@ -57,7 +58,7 @@ function mapStatus(status: RawInventoryStatus): ProductAvailabilityStatus {
 // для расчёта цены со скидкой в выпадающих подсказках поиска — единая
 // логика расчёта скидки на всём сайте.
 export function mapDiscountPercentage(
-	discount: Product["pricing"]["discount"],
+	discount: NonNullable<Product["pricing"]>["discount"],
 	priceForIndividual: number,
 ): { isActive: boolean; percentage: number | null } {
 	if (!discount?.isActive || !discount.value) {
@@ -88,7 +89,10 @@ export function mapProductToCardData(
 	rating?: ProductRatingAggregate,
 ): ProductCardData {
 	const priceForIndividual = product.pricing?.priceForIndividual ?? 0;
-	const discount = product.pricing?.discount;
+	const discount =
+		product.inventory?.status === "coming_soon"
+			? undefined
+			: product.pricing?.discount;
 	const discountInfo = mapDiscountPercentage(discount, priceForIndividual);
 
 	const images = mapImages(product.images);
@@ -104,7 +108,7 @@ export function mapProductToCardData(
 		description: product.description ?? "",
 		images,
 		category,
-		priceForIndividual,
+		priceForIndividual: status === "coming_soon" ? null : priceForIndividual,
 		discount: {
 			isActive: discountInfo.isActive,
 			percentage: discountInfo.percentage,

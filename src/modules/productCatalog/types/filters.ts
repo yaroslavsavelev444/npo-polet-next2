@@ -13,6 +13,7 @@ export type ProductStatusFilter =
 	| "all"
 	| "available"
 	| "preorder"
+	| "coming_soon"
 	| "out_of_stock";
 
 export type FilterState = {

@@ -1,4 +1,12 @@
-import { Download, ExternalLink, FileText } from "lucide-react";
+import {
+	ArrowUpRight,
+	ChevronDown,
+	Download,
+	Eye,
+	FileText,
+	History,
+	TriangleAlert,
+} from "lucide-react";
 import Link from "next/link";
 import { PAYMENT_STATUS_LABELS } from "@/modules/orders/lib/labels";
 import {
@@ -6,7 +14,7 @@ import {
 	type CustomerDocumentGroup,
 	DOCUMENT_TYPES,
 } from "../types";
-import { DocumentCorrection } from "./DocumentCorrection";
+import { CopyOrderNumber, DocumentCorrection } from "./DocumentCorrection";
 import styles from "./Documents.module.css";
 
 const statusLabels = {
@@ -28,6 +36,7 @@ function DocumentEntry({
 	document: CustomerDocument;
 	showOrder: boolean;
 }) {
+	const Title = showOrder ? "h2" : "h3";
 	const orderUrl = `/orders/${encodeURIComponent(document.orderNumber)}`;
 	const link = `/api/customer/orders/${document.orderId}/documents/${document.id}`;
 	const version =
@@ -47,44 +56,84 @@ function DocumentEntry({
 			className={styles.entry}
 			data-status={document.status}
 		>
-			<FileText className={styles.icon} size={20} aria-hidden />
+			{showOrder ? (
+				<span className={styles.file} aria-hidden>
+					<svg
+						viewBox="0 0 42 50"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="1.5"
+						strokeLinejoin="round"
+					>
+						<path d="M5 5a4 4 0 0 1 4-4h18l12 12v32a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" />
+						<path d="M27 1v10q0 2 2 2h10" />
+					</svg>
+					<span>{document.format}</span>
+				</span>
+			) : (
+				<FileText className={styles.icon} size={20} aria-hidden />
+			)}
 			<div className={styles.entryBody}>
-				<div className={styles.meta}>
-					<span>
-						{DOCUMENT_TYPES[document.type]}
-						{version}
-					</span>
-					<span>{statusLabels[document.status]}</span>
-				</div>
-				<h3 className={styles.title}>{document.title}</h3>
-				<p className={styles.meta}>
-					{showOrder && (
-						<Link
-							prefetch={false}
-							href={orderUrl}
-							className="ym-disable-tracklink"
-						>
-							Заказ №{document.orderNumber}
-						</Link>
-					)}
-					{document.publishedAt && (
-						<time dateTime={document.publishedAt}>
-							{dateFormat.format(new Date(document.publishedAt))}
-						</time>
-					)}
-					<span>
-						{document.format} · {size}
-					</span>
-				</p>
-				<p className={styles.meta}>Статус оплаты заказа: {payment}</p>
-				{document.payable && (
-					<p className={styles.payment}>Для оплаты используйте этот счёт.</p>
-				)}
-				{document.status === "review" && (
-					<p className={styles.payment}>
-						Уточните реквизиты у менеджера перед оплатой.
+				<div className={styles.info}>
+					<div className={styles.meta}>
+						<span className={styles.kind}>{DOCUMENT_TYPES[document.type]}</span>
+						<span className={styles.status}>
+							{statusLabels[document.status]}
+						</span>
+					</div>
+					<Title className={styles.title}>{document.title}</Title>
+					<p className={styles.meta}>
+						{document.publishedAt && (
+							<time dateTime={document.publishedAt}>
+								{dateFormat.format(new Date(document.publishedAt))}
+							</time>
+						)}
+						<span>
+							{showOrder ? (
+								<span className="sr-only">{document.format} </span>
+							) : (
+								`${document.format} · `
+							)}
+							{size}
+						</span>
+						{document.version !== null && (
+							<span>Версия {document.version}</span>
+						)}
 					</p>
-				)}
+					{document.payable && (
+						<p className={styles.payment}>Для оплаты используйте этот счёт.</p>
+					)}
+					{document.status === "review" && (
+						<p className={styles.payment}>
+							<TriangleAlert size={16} aria-hidden /> Уточните реквизиты у
+							менеджера перед оплатой.
+						</p>
+					)}
+				</div>
+				<div className={styles.orderInfo}>
+					{showOrder && (
+						<div className={styles.orderTools}>
+							<Link
+								prefetch={false}
+								href={orderUrl}
+								className="ym-disable-tracklink"
+							>
+								Заказ №{document.orderNumber}{" "}
+								<ArrowUpRight size={15} aria-hidden />
+							</Link>
+							<CopyOrderNumber orderNumber={document.orderNumber} compact />
+						</div>
+					)}
+					<p
+						className={styles.paymentStatus}
+						data-payment={document.paymentStatus}
+					>
+						<span className={showOrder ? "sr-only" : undefined}>
+							Статус оплаты заказа:{" "}
+						</span>
+						{payment}
+					</p>
+				</div>
 				<div className={styles.actions}>
 					<a
 						className={`${styles.download} ym-disable-tracklink`}
@@ -95,15 +144,16 @@ function DocumentEntry({
 					</a>
 					{document.preview && (
 						<a
-							className={`${styles.secondary} ym-disable-tracklink`}
+							className={`${styles.preview} ym-disable-tracklink`}
 							href={`${link}?view=1`}
 							target="_blank"
 							rel="noopener noreferrer"
 						>
-							<ExternalLink size={16} aria-hidden /> Открыть PDF
+							<Eye size={16} aria-hidden /> Открыть PDF
 						</a>
 					)}
 					<DocumentCorrection
+						showOrder={showOrder}
 						orderId={document.orderId}
 						orderNumber={document.orderNumber}
 						documentId={document.id}
@@ -125,7 +175,7 @@ export function DocumentList({
 	target?: string;
 }) {
 	return (
-		<div className={styles.list}>
+		<div className={styles.list} data-library={showOrder || undefined}>
 			{groups.map((group) => {
 				const [first, ...others] = group.documents;
 				if (!first) return null;
@@ -147,10 +197,14 @@ export function DocumentList({
 								}
 							>
 								<summary>
-									{head
-										? "История версий"
-										: `Архив · ${DOCUMENT_TYPES[first.type]} · ${first.title}`}{" "}
-									({history.length})
+									<History size={15} aria-hidden />{" "}
+									<span>
+										{head
+											? "История версий"
+											: `Архив · ${DOCUMENT_TYPES[first.type]} · ${first.title}`}{" "}
+										({history.length})
+									</span>{" "}
+									<ChevronDown size={15} aria-hidden />
 								</summary>
 								{history.map((document) => (
 									<DocumentEntry

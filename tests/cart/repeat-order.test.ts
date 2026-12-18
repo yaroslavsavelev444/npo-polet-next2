@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Order, Product } from "../../payload-types.ts";
 import { planOrderRepeat } from "../../src/modules/cart/lib/repeat-order.ts";
+import {
+	canSubscribeToAvailability,
+	isProductOrderable,
+} from "../../src/payload/utils/product-availability.ts";
 
 /**
  * Повтор заказа: что ляжет в корзину и что об этом скажут покупателю.
@@ -220,4 +224,27 @@ test("дубли одного товара в заказе складывают�
 	assert.deepEqual(result.writes, [{ productId: "1", quantity: 5 }]);
 	assert.equal(result.lines.length, 1);
 	assert.equal(result.lines[0].orderedQuantity, 5);
+});
+
+test("анонс нельзя заказать повторно, даже если в старом заказе была цена", () => {
+	const announced = product(1, { status: "coming_soon" });
+	announced.pricing = { priceForIndividual: null };
+	const result = plan([line(announced, 1, 1200)]);
+	assert.deepEqual(result.writes, []);
+	assert.equal(result.skipped[0].statusLabel, "Скоро в продаже");
+});
+
+test("подписка на анонс не разрешает продажу, а статус продажи требует цены", () => {
+	const launch = product(1, { status: "coming_soon" });
+	assert.equal(canSubscribeToAvailability(launch.inventory?.status), true);
+	assert.equal(isProductOrderable(launch), false);
+	for (const status of ["available", "preorder"] as const) {
+		const item = product(1, { status });
+		assert.equal(canSubscribeToAvailability(status), false);
+		assert.equal(isProductOrderable(item), true);
+		for (const priceForIndividual of [null, 0, -1, Number.NaN]) {
+			item.pricing = { priceForIndividual };
+			assert.equal(isProductOrderable(item), false);
+		}
+	}
 });

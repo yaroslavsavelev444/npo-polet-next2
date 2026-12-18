@@ -31,6 +31,7 @@ export function mapProductToSearchResult(
 	const firstImage = product.images?.[0];
 	const media = isPopulatedMedia(firstImage) ? firstImage : null;
 
+	const launch = product.inventory?.status === "coming_soon";
 	const originalPrice = product.pricing?.priceForIndividual ?? 0;
 	const discountInfo = mapDiscountPercentage(
 		product.pricing?.discount,
@@ -46,9 +47,9 @@ export function mapProductToSearchResult(
 		title: product.title,
 		slug: product.slug ?? "",
 		href: getProductHrefFromDoc(product),
-		finalPrice,
-		originalPrice,
-		hasDiscount,
+		finalPrice: launch ? null : finalPrice,
+		originalPrice: launch ? null : originalPrice,
+		hasDiscount: !launch && hasDiscount,
 		imageUrl: media?.sizes?.thumbnail?.url || media?.url || null,
 		imageAlt: media?.alt || product.title,
 		category,

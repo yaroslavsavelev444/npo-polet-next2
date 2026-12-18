@@ -202,19 +202,21 @@ export function CatalogToolbar({
 						</CatalogPopover>
 					</div>
 
-					<CatalogPopover
-						align="start"
-						active={hasPriceFilter}
-						label="Фильтр по цене"
-						trigger={
-							<>
-								<Tag size={14} aria-hidden className={styles.controlIcon} />
-								{hasPriceFilter ? priceChipLabel : "Цена"}
-							</>
-						}
-					>
-						<PriceFilter priceBounds={priceBounds} showLabel={false} />
-					</CatalogPopover>
+					{priceBounds.max > 0 && (
+						<CatalogPopover
+							align="start"
+							active={hasPriceFilter}
+							label="Фильтр по цене"
+							trigger={
+								<>
+									<Tag size={14} aria-hidden className={styles.controlIcon} />
+									{hasPriceFilter ? priceChipLabel : "Цена"}
+								</>
+							}
+						>
+							<PriceFilter priceBounds={priceBounds} showLabel={false} />
+						</CatalogPopover>
+					)}
 
 					{hasFacets && (
 						<button

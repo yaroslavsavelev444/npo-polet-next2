@@ -73,6 +73,7 @@ export const STATUS_OPTIONS: { value: ProductStatusFilter; label: string }[] = [
 	{ value: "all", label: "Все товары" },
 	{ value: "available", label: "В наличии" },
 	{ value: "preorder", label: "Под заказ" },
+	{ value: "coming_soon", label: "Скоро в продаже" },
 	{ value: "out_of_stock", label: "Нет в наличии" },
 ];
 

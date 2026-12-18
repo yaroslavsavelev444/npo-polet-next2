@@ -32,8 +32,11 @@ export function toEcommerceProduct(
 	return {
 		id: product.id,
 		name: product.title,
-		price: calculatePriceBreakdown(product.priceForIndividual, product.discount)
-			.finalPrice,
+		price:
+			product.priceForIndividual == null
+				? undefined
+				: calculatePriceBreakdown(product.priceForIndividual, product.discount)
+						.finalPrice,
 		brand: product.brand || undefined,
 		category: product.category?.title || undefined,
 		quantity,

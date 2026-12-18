@@ -8,6 +8,7 @@ import { fpvScene } from "./fpv";
 import { handheldScene } from "./handheld";
 import { mavicScene } from "./mavic";
 import { tripleScene } from "./triple";
+import { vooltoorScene } from "./vooltoor";
 import { vulturScene } from "./vultur";
 
 export const sceneFactories: Record<ShowcaseProductId, SceneFactory> = {
@@ -16,5 +17,6 @@ export const sceneFactories: Record<ShowcaseProductId, SceneFactory> = {
 	"setkomet-fpv": fpvScene,
 	"setkomet-mavic": mavicScene,
 	"vultur-r10": vulturScene,
+	"vooltoor-10d-v2": vooltoorScene,
 	triple: tripleScene,
 };

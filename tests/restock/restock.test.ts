@@ -64,7 +64,7 @@ async function makeUser(key: string): Promise<number> {
 
 async function makeProduct(
 	key: string,
-	status: "available" | "out_of_stock" | "discontinued",
+	status: "available" | "out_of_stock" | "coming_soon" | "discontinued",
 ): Promise<number> {
 	const doc = await payload.create({
 		collection: "products",
@@ -73,7 +73,7 @@ async function makeProduct(
 			slug: `${TAG}-${RUN}-${key}`,
 			description: `${TAG} описание`,
 			category: categoryId,
-			pricing: { priceForIndividual: 1000 },
+			pricing: { priceForIndividual: status === "coming_soon" ? null : 1000 },
 			inventory: { status, isVisible: true },
 			_status: "published",
 		},
@@ -225,7 +225,7 @@ test("возвращение в продажу: одно уведомление 
 	for (const userId of [a, b]) {
 		const notes = await restockNotifications(userId, productId);
 		assert.equal(notes.length, 1);
-		assert.equal(notes[0].title, "Товар снова в продаже");
+		assert.equal(notes[0].title, "Товар доступен для заказа");
 		assert.match(String(notes[0].link), /\/products\//);
 		assert.equal(notes[0].isRead, false);
 	}
@@ -296,4 +296,43 @@ test("хук ставит задачу только на переходе «не
 		overrideAccess: true,
 	});
 	assert.equal(await waitForJob(watched, 800), undefined);
+});
+
+test("анонс публикуется без цены, уведомление приходит только после старта продаж", async () => {
+	const userId = await makeUser("launch");
+	const id = await makeProduct("launch", "coming_soon");
+	await insertRestockSubscription(payload, userId, id);
+	assert.deepEqual(await processRestockForProduct(payload, id), {
+		status: "not_orderable",
+	});
+	assert.equal(await subscriptionCount(id), 1);
+	await assert.rejects(setProductStatus(id, "available"), {
+		name: "ValidationError",
+	});
+	await assert.rejects(
+		setProductStatus(id, "available", { pricing: { priceForIndividual: 0 } }),
+		{ name: "ValidationError" },
+	);
+	await assert.rejects(
+		payload.update({
+			collection: "products",
+			id,
+			data: { pricing: { priceForIndividual: 500 } },
+		}),
+		{ name: "ValidationError" },
+	);
+	const doc = await payload.findByID({ collection: "products", id, depth: 0 });
+	assert.equal(doc._status, "published");
+	assert.equal(doc.inventory?.status, "coming_soon");
+	assert.equal(doc.pricing?.priceForIndividual, null);
+	await setProductStatus(id, "available", {
+		pricing: { priceForIndividual: 500 },
+	});
+	assert.ok(await waitForJob(id));
+	assert.deepEqual(await processRestockForProduct(payload, id), {
+		status: "notified",
+		count: 1,
+	});
+	assert.equal((await restockNotifications(userId, id)).length, 1);
+	assert.equal(await subscriptionCount(id), 0);
 });

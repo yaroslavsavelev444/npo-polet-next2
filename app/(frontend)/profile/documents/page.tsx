@@ -1,11 +1,21 @@
+import {
+	ArrowLeft,
+	ArrowRight,
+	ChevronDown,
+	Files,
+	FolderOpen,
+	Search,
+	SearchX,
+	X,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Breadcrumbs } from "@/components/Breadcrumbs/Breadcrumbs";
 import { getCurrentUser } from "@/modules/auth/lib/getCurrentUser";
 import { DocumentList } from "@/modules/order-documents/components/DocumentList";
 import { DocumentSession } from "@/modules/order-documents/components/DocumentSession";
 import styles from "@/modules/order-documents/components/Documents.module.css";
+import { DocumentsLayout } from "@/modules/order-documents/components/DocumentsLayout";
 import { listCustomerDocuments } from "@/modules/order-documents/server/customer";
 import {
 	DOCUMENT_TYPES,
@@ -13,7 +23,6 @@ import {
 } from "@/modules/order-documents/types";
 import { drizzleOf } from "@/modules/support-chat/server/db";
 import { getPayloadInstance } from "@/payload/services/getPayload";
-import { PageContainer } from "@/shared/components/PageContainer";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -59,95 +68,112 @@ export default async function DocumentsPage({
 	});
 	if (page > Math.max(1, pages)) redirect(href(pages));
 
+	const filtered = Boolean(orderNumber || type);
+
 	return (
 		<DocumentSession userId={user.id}>
-			<PageContainer>
-				<main className={styles.page}>
-					<Breadcrumbs
-						items={[
-							{ title: "Главная", href: "/" },
-							{ title: "Личный кабинет", href: "/profile" },
-							{ title: "Мои документы" },
-						]}
-					/>
-					<h1 className="u-display">Мои документы</h1>
-					<form
-						action="/profile/documents"
-						method="get"
-						className={styles.filters}
-					>
-						<label>
-							Номер заказа
-							<input
-								type="search"
-								name="order"
-								defaultValue={orderNumber}
-								maxLength={80}
-								autoComplete="off"
-							/>
-						</label>
-						<label>
-							Тип документа
-							<select name="type" defaultValue={type ?? ""}>
-								<option value="">Все документы</option>
-								{Object.entries(DOCUMENT_TYPES).map(([key, title]) => (
-									<option key={key} value={key}>
-										{title}
-									</option>
-								))}
-							</select>
-						</label>
-						<button className={styles.download} type="submit">
-							Найти
-						</button>
-						{(orderNumber || type) && (
+			<DocumentsLayout>
+				<form
+					action="/profile/documents"
+					method="get"
+					className={styles.filters}
+					key={href(1)}
+				>
+					<label className={styles.search}>
+						<span className="sr-only">Номер заказа</span>
+						<Search size={19} aria-hidden />
+						<input
+							type="search"
+							name="order"
+							placeholder="Номер заказа"
+							defaultValue={orderNumber}
+							maxLength={80}
+							autoComplete="off"
+						/>
+					</label>
+					<label className={styles.select}>
+						<span className="sr-only">Тип документа</span>
+						<Files size={18} aria-hidden />
+						<select name="type" defaultValue={type ?? ""}>
+							<option value="">Все документы</option>
+							{Object.entries(DOCUMENT_TYPES).map(([key, title]) => (
+								<option key={key} value={key}>
+									{title}
+								</option>
+							))}
+						</select>
+						<ChevronDown size={16} aria-hidden />
+					</label>
+					<button className={styles.primary} type="submit">
+						Найти <ArrowRight size={17} aria-hidden />
+					</button>
+					{filtered && (
+						<Link
+							href="/profile/documents"
+							prefetch={false}
+							className={styles.reset}
+						>
+							<X size={16} aria-hidden /> Сбросить
+						</Link>
+					)}
+				</form>
+
+				{groups.length ? (
+					<DocumentList groups={groups} showOrder />
+				) : (
+					<div className={styles.message} role="status">
+						{filtered ? (
+							<SearchX size={36} aria-hidden />
+						) : (
+							<FolderOpen size={36} aria-hidden />
+						)}
+						<h2>
+							{filtered
+								? "По этим условиям документы не найдены."
+								: "Документов пока нет"}
+						</h2>
+						<p>
+							{filtered
+								? "Проверьте номер заказа или выберите другой тип документа."
+								: "Здесь появятся счета, акты и накладные, когда менеджер опубликует их в вашем кабинете."}
+						</p>
+						<Link
+							href={filtered ? "/profile/documents" : "/orders"}
+							prefetch={false}
+							className={styles.orders}
+						>
+							{filtered ? "Показать все документы" : "Перейти к заказам"}{" "}
+							<ArrowRight size={17} aria-hidden />
+						</Link>
+					</div>
+				)}
+
+				{pages > 1 && (
+					<nav aria-label="Страницы документов" className={styles.pagination}>
+						{page > 1 && (
 							<Link
-								href="/profile/documents"
 								prefetch={false}
-								className={styles.secondary}
+								href={href(page - 1)}
+								className={`${styles.reset} ym-disable-tracklink`}
 							>
-								Сбросить
+								<ArrowLeft size={16} aria-hidden /> Назад
 							</Link>
 						)}
-					</form>
-
-					{groups.length ? (
-						<DocumentList groups={groups} showOrder />
-					) : (
-						<p role="status">
-							{orderNumber || type
-								? "По этим условиям документы не найдены."
-								: "В ваших заказах пока нет опубликованных документов."}
-						</p>
-					)}
-
-					{pages > 1 && (
-						<nav aria-label="Страницы документов" className={styles.pagination}>
-							{page > 1 && (
-								<Link
-									prefetch={false}
-									href={href(page - 1)}
-									className={`${styles.secondary} ym-disable-tracklink`}
-								>
-									Назад
-								</Link>
-							)}
-							<span>
-								Страница {page} из {pages}
-							</span>
-							{page < pages && (
-								<Link
-									prefetch={false}
-									href={href(page + 1)}
-									className={`${styles.secondary} ym-disable-tracklink`}
-								>
-									Дальше
-								</Link>
-							)}
-						</nav>
-					)}
-				</main>
-			</PageContainer>
+						<span>
+							Страница {page} из {pages}
+						</span>
+						{page < pages && (
+							<Link
+								prefetch={false}
+								href={href(page + 1)}
+								className={`${styles.reset} ym-disable-tracklink`}
+							>
+								Дальше <ArrowRight size={16} aria-hidden />
+							</Link>
+						)}
+					</nav>
+				)}
+			</DocumentsLayout>
 		</DocumentSession>
 	);
 }

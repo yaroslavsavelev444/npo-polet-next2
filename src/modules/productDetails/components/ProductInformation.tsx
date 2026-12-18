@@ -15,6 +15,7 @@ interface Props {
 	product: ProductDetailData;
 	reviewsData: ReviewsSectionData;
 	className?: string;
+	descriptionInHeader?: boolean;
 	/** Слот сразу под характеристиками — моушн-ролик «Как это работает». */
 	afterSpecs?: ReactNode;
 }
@@ -39,6 +40,7 @@ interface Props {
 export function ProductInformation({
 	product,
 	reviewsData,
+	descriptionInHeader,
 	className,
 	afterSpecs,
 }: Props) {
@@ -52,7 +54,7 @@ export function ProductInformation({
 
 	return (
 		<div className={cn("flex flex-col", className)}>
-			{description && (
+			{description && !descriptionInHeader && (
 				<ProductSection title="Описание">
 					<p className={styles.lede}>{description}</p>
 				</ProductSection>

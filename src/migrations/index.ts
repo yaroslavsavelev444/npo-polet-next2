@@ -1,3 +1,5 @@
+import * as comingSoon from "./20261218_130000_coming_soon.ts";
+import * as vooltoorMotion from "./20261218_120000_vooltoor_motion.ts";
 import * as migration_20261210_120000_order_invoices from "./20261210_120000_order_invoices.ts";
 import * as migration_20260708_081550_initial from "./20260708_081550_initial.ts";
 import * as migration_20260710_085725 from "./20260710_085725.ts";
@@ -259,5 +261,15 @@ export const migrations = [
 		up: migration_20261214_120000_order_documents.up,
 		down: migration_20261214_120000_order_documents.down,
 		name: "20261214_120000_order_documents",
+	},
+	{
+		up: vooltoorMotion.up,
+		down: vooltoorMotion.down,
+		name: "20261218_120000_vooltoor_motion",
+	},
+	{
+		up: comingSoon.up,
+		down: comingSoon.down,
+		name: "20261218_130000_coming_soon",
 	},
 ];

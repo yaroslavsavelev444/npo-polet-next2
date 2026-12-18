@@ -30,7 +30,8 @@ interface ProductBuyPanelProps {
  */
 export function ProductBuyPanel({ product, cardData }: ProductBuyPanelProps) {
 	const { brand } = product;
-	const hasMinBatch = product.minOrderQuantity > 1;
+	const hasMinBatch =
+		product.status !== "coming_soon" && product.minOrderQuantity > 1;
 
 	const terms: Array<{ icon: ReactNode; text: string }> = [
 		{
@@ -60,24 +61,26 @@ export function ProductBuyPanel({ product, cardData }: ProductBuyPanelProps) {
 				    цена одной строкой без старой цены (в узкую колонку она не
 				    помещалась), а здесь места хватает на всю тройку — итог,
 				    зачёркнутый старый и размер скидки. */}
-				<p className={styles.priceRow}>
-					<span className={styles.priceValue}>
-						{formatPrice(product.finalPrice)}
-					</span>
+				{product.finalPrice != null && product.priceForIndividual != null && (
+					<p className={styles.priceRow}>
+						<span className={styles.priceValue}>
+							{formatPrice(product.finalPrice)}
+						</span>
 
-					{product.hasDiscount && (
-						<>
-							<span className={styles.priceOld}>
-								{formatPrice(product.priceForIndividual)}
-							</span>
-							{product.discountPercentage != null && (
-								<span className={styles.priceDiscount}>
-									−{product.discountPercentage}%
+						{product.hasDiscount && (
+							<>
+								<span className={styles.priceOld}>
+									{formatPrice(product.priceForIndividual)}
 								</span>
-							)}
-						</>
-					)}
-				</p>
+								{product.discountPercentage != null && (
+									<span className={styles.priceDiscount}>
+										−{product.discountPercentage}%
+									</span>
+								)}
+							</>
+						)}
+					</p>
+				)}
 
 				<div className={styles.buyActions}>
 					<div className="min-w-0 flex-1">

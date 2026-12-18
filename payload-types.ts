@@ -409,8 +409,11 @@ export interface Product {
   description: string;
   category: number | Category;
   images?: (number | Media)[] | null;
-  pricing: {
-    priceForIndividual: number;
+  pricing?: {
+    /**
+     * Для статуса «Скоро в продаже» оставьте поле пустым. Для начала продаж укажите цену и выберите «Доступен».
+     */
+    priceForIndividual?: number | null;
     discount?: {
       isActive?: boolean | null;
       type?: ('percentage' | 'fixed') | null;
@@ -421,7 +424,7 @@ export interface Product {
     };
   };
   inventory?: {
-    status?: ('available' | 'preorder' | 'out_of_stock' | 'discontinued') | null;
+    status?: ('available' | 'preorder' | 'coming_soon' | 'out_of_stock' | 'discontinued') | null;
     minOrderQuantity?: number | null;
     maxOrderQuantity?: number | null;
     isVisible?: boolean | null;
@@ -451,7 +454,9 @@ export interface Product {
    */
   motion?: {
     enabled?: boolean | null;
-    product?: ('pauk-30bn' | 'pauk-duplet' | 'setkomet-fpv' | 'setkomet-mavic' | 'vultur-r10' | 'triple') | null;
+    product?:
+      | ('pauk-30bn' | 'pauk-duplet' | 'setkomet-fpv' | 'setkomet-mavic' | 'vultur-r10' | 'vooltoor-10d-v2' | 'triple')
+      | null;
   };
   relations?: {
     upsellProducts?: (number | Product)[] | null;

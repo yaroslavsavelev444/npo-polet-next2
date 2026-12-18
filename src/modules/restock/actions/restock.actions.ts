@@ -8,7 +8,10 @@ import {
 	insertRestockSubscription,
 	listSubscribedProductIds,
 } from "@/payload/services/restock-subscriptions.db";
-import { getProductUnavailableReason } from "@/payload/utils/product-availability";
+import {
+	canSubscribeToAvailability,
+	getProductUnavailableReason,
+} from "@/payload/utils/product-availability";
 import type { Product } from "@/payload-types";
 import { captureError } from "@/services/observability/capture";
 
@@ -63,9 +66,8 @@ export async function getRestockSubscriptionsAction(): Promise<RestockSubscripti
  * сетевой ошибки должны приводить к одному и тому же результату, а не
  * отменять друг друга. Подписка идемпотентна и в базе (ON CONFLICT).
  *
- * Подписаться можно только на товар, которого НЕТ В НАЛИЧИИ. Для доступного
- * ждать нечего, а «снят с производства» не вернётся — обещать о нём
- * уведомление значило бы обманывать; там интерфейс предлагает заявку.
+ * Подписка доступна для анонсов и временно отсутствующих товаров.
+ * Для снятых с производства остаётся заявка менеджеру.
  * Отписаться можно всегда: товар мог сменить статус, пока страница открыта.
  */
 export async function setRestockSubscriptionAction(
@@ -126,10 +128,10 @@ export async function setRestockSubscriptionAction(
 		// Черновик или скрытый товар на витрине не показывается — подписка на
 		// него возможна только подделанным запросом.
 		if (reason !== "status") return failure("NOT_FOUND", "Товар не найден");
-		if (product.inventory?.status !== "out_of_stock") {
+		if (!canSubscribeToAvailability(product.inventory?.status)) {
 			return failure(
 				"NOT_ELIGIBLE",
-				"Товар снят с производства — оставьте заявку, и менеджер предложит варианты",
+				"Подписка недоступна. Оставьте заявку, и менеджер предложит варианты.",
 			);
 		}
 

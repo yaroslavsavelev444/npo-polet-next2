@@ -28,12 +28,21 @@ import type { Product } from "../../../payload-types.ts";
  *  2. `inventory.isVisible` — «убрать из продажи», не трогая карточку.
  *  3. `inventory.status` — продаются только «в наличии» и «предзаказ».
  *
- * Значения по умолчанию совпадают с defaultValue в коллекции: отсутствующее
- * поле означает «как у нового товара», а не «нельзя заказать».
+ *  4. Без положительной цены заказы и рассылка о начале продаж запрещены.
  */
 
 /** Статусы, при которых товар продаётся. Совпадает с фильтром YML-фида. */
 export const ORDERABLE_PRODUCT_STATUSES = ["available", "preorder"] as const;
+
+export function isOrderableStatus(status: string): boolean {
+	return (ORDERABLE_PRODUCT_STATUSES as readonly string[]).includes(status);
+}
+
+export function canSubscribeToAvailability(
+	status: string | null | undefined,
+): boolean {
+	return status === "coming_soon" || status === "out_of_stock";
+}
 
 /**
  * Почему товар нельзя заказать. `null` — можно.
@@ -46,11 +55,14 @@ export type ProductUnavailableReason =
 	| "unpublished"
 	/** Опубликован, но скрыт флагом `inventory.isVisible`. */
 	| "hidden"
-	/** «Нет в наличии» или «снят с производства». */
+	/** Продажи ещё не начались, товар закончился или снят с производства. */
 	| "status";
 
 /** Минимум полей, которых достаточно для проверки. */
-type ProductAvailabilityInput = Pick<Product, "_status" | "inventory">;
+type ProductAvailabilityInput = Pick<
+	Product,
+	"_status" | "inventory" | "pricing"
+>;
 
 export function getProductUnavailableReason(
 	product: ProductAvailabilityInput | null | undefined,
@@ -66,7 +78,13 @@ export function getProductUnavailableReason(
 	if (product.inventory?.isVisible === false) return "hidden";
 
 	const status = product.inventory?.status ?? "available";
-	if (!(ORDERABLE_PRODUCT_STATUSES as readonly string[]).includes(status)) {
+	const price = product.pricing?.priceForIndividual;
+	if (
+		!isOrderableStatus(status) ||
+		price == null ||
+		!Number.isFinite(price) ||
+		price <= 0
+	) {
 		return "status";
 	}
 
@@ -90,6 +108,7 @@ export function getProductUnavailableLabel(
 	reason: ProductUnavailableReason,
 ): string {
 	const status = product.inventory?.status ?? "available";
+	if (reason === "status" && status === "coming_soon") return "Скоро в продаже";
 	if (reason === "status" && status === "out_of_stock") return "Нет в наличии";
 	if (reason === "status" && status === "discontinued") {
 		return "Снят с производства";

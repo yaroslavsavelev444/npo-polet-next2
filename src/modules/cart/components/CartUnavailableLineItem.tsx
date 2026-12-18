@@ -123,7 +123,7 @@ export function CartUnavailableLineItem({
 
 						<p className={styles.itemMeta}>
 							<span>{item.quantity} шт. в корзине</span>
-							{product && (
+							{product?.priceForIndividual != null && (
 								<span>{formatPrice(product.priceForIndividual)} / шт.</span>
 							)}
 						</p>

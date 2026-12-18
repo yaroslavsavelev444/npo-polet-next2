@@ -13,6 +13,7 @@ interface ProductPageHeaderProps {
 const STATUS_DOT: Record<ProductDetailData["status"], string> = {
 	available: "bg-[var(--success)]",
 	preorder: "bg-[var(--warning)]",
+	coming_soon: "bg-[var(--warning)]",
 	out_of_stock: "bg-[var(--border-light)]",
 	discontinued: "bg-[var(--border-light)]",
 };

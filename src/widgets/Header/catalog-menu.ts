@@ -18,7 +18,7 @@ export interface CatalogMenuProduct {
 	title: string;
 	href: string;
 	image: { url: string; alt: string } | null;
-	price: number;
+	price: number | null;
 	/** Цена до скидки — только если скидка есть. */
 	oldPrice: number | null;
 }
@@ -44,10 +44,10 @@ function mapProduct(
 ): CatalogMenuProduct {
 	const discount = mapDiscountPercentage(
 		product.discount,
-		product.priceForIndividual,
+		product.priceForIndividual ?? 0,
 	);
 	const { finalPrice, hasDiscount } = calculatePriceBreakdown(
-		product.priceForIndividual,
+		product.priceForIndividual ?? 0,
 		discount,
 	);
 
@@ -61,7 +61,7 @@ function mapProduct(
 		image: product.imageUrl
 			? { url: product.imageUrl, alt: product.imageAlt || product.title }
 			: null,
-		price: finalPrice,
+		price: product.priceForIndividual == null ? null : finalPrice,
 		oldPrice: hasDiscount ? product.priceForIndividual : null,
 	};
 }

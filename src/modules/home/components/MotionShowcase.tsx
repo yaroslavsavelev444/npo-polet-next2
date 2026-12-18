@@ -224,6 +224,7 @@ export function MotionShowcase({
 				<div
 					ref={stageRef}
 					className={cn(s.stage, single && s.stageInset, "scheme-dark")}
+					data-showcase={productId}
 					data-ended="0"
 					data-typing="0"
 				>

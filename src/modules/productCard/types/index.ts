@@ -14,6 +14,7 @@
 export type ProductAvailabilityStatus =
 	| "available"
 	| "preorder"
+	| "coming_soon"
 	| "out_of_stock"
 	| "discontinued";
 
@@ -46,7 +47,7 @@ export interface ProductCardData {
 	images: ProductCardImage[];
 	category: ProductCardCategory | null;
 
-	priceForIndividual: number;
+	priceForIndividual: number | null;
 	discount: ProductCardDiscount;
 
 	status: ProductAvailabilityStatus;

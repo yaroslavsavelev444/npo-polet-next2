@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { CirclePlay } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs/Breadcrumbs";
@@ -24,6 +25,7 @@ import {
 	ProductRelated,
 	ProductStickyBar,
 } from "@/modules/productDetails";
+import pageStyles from "@/modules/productDetails/components/ProductPage.module.css";
 import { getReviewsSectionData } from "@/modules/reviews/server";
 import {
 	getCachedProductById,
@@ -113,6 +115,10 @@ export default async function ProductDetailPage({ params }: Props) {
 	const { product, cardData } = await resolveProduct(categorySlug, slug);
 
 	const detailData = mapProductToDetailData(product);
+	const leadWithDescription =
+		detailData.status === "coming_soon" &&
+		!detailData.images.length &&
+		!!detailData.description.trim();
 	const upsellIds = detailData.upsellProducts.map((p) => p.id);
 
 	const user = await getCurrentUser();
@@ -195,7 +201,28 @@ export default async function ProductDetailPage({ params }: Props) {
 					    а подсветка за кадром выходит за его границы и была бы
 					    срезана. Вход при этом тот же по характеру (см.
 					    .galleryEnter). */}
-					<ProductGallery images={detailData.images} title={detailData.title} />
+					{leadWithDescription ? (
+						<div className="min-w-0">
+							<h2 className={pageStyles.micro}>Описание</h2>
+							<div className="mt-4">
+								<p className={pageStyles.lede}>{detailData.description}</p>
+							</div>
+							{detailData.motion && (
+								<a
+									href="#how-it-works"
+									className="mt-5 inline-flex items-center gap-2 font-semibold text-[var(--text-primary)] underline underline-offset-4"
+								>
+									<CirclePlay size={20} aria-hidden />
+									Смотреть 3D-ролик
+								</a>
+							)}
+						</div>
+					) : (
+						<ProductGallery
+							images={detailData.images}
+							title={detailData.title}
+						/>
+					)}
 
 					<div
 						id={BUY_PANEL_ID}
@@ -210,6 +237,7 @@ export default async function ProductDetailPage({ params }: Props) {
 				<ProductInformation
 					product={detailData}
 					reviewsData={reviewsData}
+					descriptionInHeader={leadWithDescription}
 					className="min-w-0"
 					afterSpecs={
 						detailData.motion ? (

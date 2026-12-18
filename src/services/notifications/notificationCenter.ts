@@ -289,8 +289,8 @@ const CATALOG: { [S in NotificationScenario]: CatalogEntry<S> } = {
 	product_back_in_stock: {
 		type: "product",
 		build: ({ productTitle, productUrl }) => ({
-			title: "Товар снова в продаже",
-			body: `«${productTitle}», о поступлении которого вы просили сообщить, снова можно заказать.`,
+			title: "Товар доступен для заказа",
+			body: `Теперь вы можете заказать «${productTitle}».`,
 			link: productUrl,
 		}),
 	},

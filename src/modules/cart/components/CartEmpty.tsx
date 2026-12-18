@@ -140,7 +140,7 @@ function SuggestionRow({
 }) {
 	const image = product.images[0];
 	const { finalPrice } = calculatePriceBreakdown(
-		product.priceForIndividual,
+		product.priceForIndividual ?? 0,
 		product.discount,
 	);
 
@@ -166,7 +166,11 @@ function SuggestionRow({
 				)}
 			</span>
 			<span className={styles.suggestionTitle}>{product.title}</span>
-			<span className={styles.suggestionPrice}>{formatPrice(finalPrice)}</span>
+			<span className={styles.suggestionPrice}>
+				{product.status === "coming_soon"
+					? "Скоро в продаже"
+					: formatPrice(finalPrice)}
+			</span>
 		</Link>
 	);
 }

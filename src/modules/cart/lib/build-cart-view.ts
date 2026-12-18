@@ -112,6 +112,7 @@ export function resolveUnitPrices(product: Product): {
 	unitFinalPrice: number;
 } {
 	const cardData = mapProductToCardData(product);
+	if (cardData.priceForIndividual == null) throw new Error("У товара нет цены");
 	const { finalPrice } = calculatePriceBreakdown(
 		cardData.priceForIndividual,
 		cardData.discount,
@@ -138,6 +139,8 @@ async function composeCartView(
 
 	for (const entry of entries) {
 		const cardData = mapProductToCardData(entry.product);
+		if (cardData.priceForIndividual == null)
+			throw new Error("У товара нет цены");
 		const quantity = entry.quantity;
 		const { finalPrice } = calculatePriceBreakdown(
 			cardData.priceForIndividual,

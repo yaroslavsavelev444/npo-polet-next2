@@ -67,7 +67,8 @@ export function findWishlistSortOption(
  * на карточке: сортировать по зачёркнутой значило бы расставить товары в
  * порядке, которого на экране не видно.
  */
-function finalPriceOf(item: WishlistItemView): number {
+function finalPriceOf(item: WishlistItemView): number | null {
+	if (item.product.priceForIndividual == null) return null;
 	return calculatePriceBreakdown(
 		item.product.priceForIndividual,
 		item.product.discount,
@@ -102,10 +103,14 @@ export function sortWishlistItems(
 			sorted.sort((a, b) => addedAtOf(a) - addedAtOf(b));
 			break;
 		case "price-asc":
-			sorted.sort((a, b) => finalPriceOf(a) - finalPriceOf(b));
-			break;
 		case "price-desc":
-			sorted.sort((a, b) => finalPriceOf(b) - finalPriceOf(a));
+			sorted.sort((a, b) => {
+				const left = finalPriceOf(a);
+				const right = finalPriceOf(b);
+				if (left == null || right == null)
+					return Number(left == null) - Number(right == null);
+				return sort === "price-asc" ? left - right : right - left;
+			});
 			break;
 		case "title-asc":
 			sorted.sort((a, b) => collator.compare(a.product.title, b.product.title));

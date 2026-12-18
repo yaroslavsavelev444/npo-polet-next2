@@ -24,6 +24,7 @@
  */
 
 import { Check, Loader2, Minus, Plus, ShoppingCart, X } from "lucide-react";
+import { isOrderableStatus } from "@/payload/utils/product-availability";
 import { useCartItemsStore } from "@/shared/store/cartItems.store";
 import { Button } from "@/UI";
 import { cn } from "@/utils/cn";
@@ -53,8 +54,7 @@ export function ProductQuantitySelector({
 	const isInCart = useCartItemsStore((s) => s.productIds.has(product.id));
 
 	const isCompact = variant === "card";
-	const isUnavailable =
-		product.status === "out_of_stock" || product.status === "discontinued";
+	const isUnavailable = !isOrderableStatus(product.status);
 
 	if (isUnavailable) {
 		// Не тупик: подписка на поступление и/или заявка на товар — см.

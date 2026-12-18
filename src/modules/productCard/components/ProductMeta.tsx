@@ -44,6 +44,10 @@ const STATUS_TONE: Record<
 		dot: "bg-[var(--warning)]",
 		text: "text-[var(--text-secondary)]",
 	},
+	coming_soon: {
+		dot: "bg-[var(--warning)]",
+		text: "text-[var(--text-secondary)]",
+	},
 	out_of_stock: {
 		dot: "bg-[var(--border-light)]",
 		text: "text-[var(--text-muted)]",
@@ -61,7 +65,8 @@ export function ProductMeta({
 	minOrderQuantity,
 }: ProductMetaProps) {
 	const tone = STATUS_TONE[status];
-	const showBatch = reviewsCount === 0 && minOrderQuantity > 1;
+	const showBatch =
+		status !== "coming_soon" && reviewsCount === 0 && minOrderQuantity > 1;
 
 	return (
 		<div className={styles.meta}>

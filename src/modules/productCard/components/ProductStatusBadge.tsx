@@ -17,6 +17,7 @@ const STATUS_CONFIG: Record<
 > = {
 	available: null,
 	preorder: { label: "Предзаказ", variant: "warning" },
+	coming_soon: { label: "Скоро в продаже", variant: "warning" },
 	out_of_stock: { label: "Нет в наличии", variant: "danger" },
 	discontinued: { label: "Снят с производства", variant: "default" },
 };

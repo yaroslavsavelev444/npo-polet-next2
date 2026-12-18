@@ -91,6 +91,7 @@ export interface CategoryFacetDefinitions {
 export type CatalogProductStatus =
 	| "available"
 	| "preorder"
+	| "coming_soon"
 	| "out_of_stock"
 	| "discontinued";
 

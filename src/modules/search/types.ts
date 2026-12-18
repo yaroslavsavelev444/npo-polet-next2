@@ -7,6 +7,7 @@ export interface SearchResultCategory {
 export type SearchResultStatus =
 	| "available"
 	| "preorder"
+	| "coming_soon"
 	| "out_of_stock"
 	| "discontinued";
 
@@ -19,8 +20,8 @@ export interface SearchResultProduct {
 	slug: string;
 	/** Готовая ссылка на карточку — та же, что строит productCard. */
 	href: string;
-	finalPrice: number;
-	originalPrice: number;
+	finalPrice: number | null;
+	originalPrice: number | null;
 	hasDiscount: boolean;
 	imageUrl: string | null;
 	imageAlt: string;

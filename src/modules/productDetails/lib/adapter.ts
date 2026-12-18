@@ -96,6 +96,7 @@ function mapStatus(
 	switch (status) {
 		case "available":
 		case "preorder":
+		case "coming_soon":
 		case "out_of_stock":
 		case "discontinued":
 			return status;
@@ -116,9 +117,10 @@ function mapCategory(
 }
 
 export function mapProductToDetailData(product: Product): ProductDetailData {
+	const launch = product.inventory?.status === "coming_soon";
 	const priceForIndividual = product.pricing?.priceForIndividual ?? 0;
 	const discountInfo = mapDiscountPercentage(
-		product.pricing?.discount,
+		launch ? undefined : product.pricing?.discount,
 		priceForIndividual,
 	);
 	const { finalPrice, hasDiscount, discountPercentage } =
@@ -146,8 +148,8 @@ export function mapProductToDetailData(product: Product): ProductDetailData {
 		description: product.description ?? "",
 		category: mapCategory(product.category),
 		images: mapImages(product.images),
-		priceForIndividual,
-		finalPrice,
+		priceForIndividual: launch ? null : priceForIndividual,
+		finalPrice: launch ? null : finalPrice,
 		hasDiscount,
 		discountPercentage,
 		status: mapStatus(product.inventory?.status),

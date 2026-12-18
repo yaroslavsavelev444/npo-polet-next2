@@ -6,7 +6,7 @@
  * Раньше на его месте стояла неактивная кнопка со статусом — тупик: товар
  * виден, но сделать с ним нечего. Теперь два понятных пути:
  *
- *  • «Сообщить о поступлении» — только для «Нет в наличии»: товар вернётся,
+ *  • «Сообщить о поступлении» — для анонсов и товаров без остатка. Товар появится,
  *    и покупатель узнает об этом из колокольчика на сайте. Для «Снят с
  *    производства» эта кнопка не показывается: он не вернётся, и обещать
  *    уведомление значило бы обмануть.
@@ -31,6 +31,7 @@ import {
 	MessageSquareText,
 } from "lucide-react";
 import { useState } from "react";
+import { canSubscribeToAvailability } from "@/payload/utils/product-availability";
 import { cn } from "@/utils/cn";
 import { useRestockSubscription } from "../hooks/useRestockSubscription";
 import { PRODUCT_STATUS_LABELS } from "../lib/status";
@@ -55,7 +56,8 @@ export function UnavailableProductActions({
 	// бы свою невидимую форму — десятки лишних полей в дереве доступности.
 	// Размонтирование — после анимации закрытия (onClosed), а не сразу.
 	const [requestMounted, setRequestMounted] = useState(false);
-	const canWaitForRestock = product.status === "out_of_stock";
+	const canWaitForRestock = canSubscribeToAvailability(product.status);
+	const launch = product.status === "coming_soon";
 
 	const requestDialog = requestMounted ? (
 		<ProductRequestDialog
@@ -64,6 +66,7 @@ export function UnavailableProductActions({
 			onClosed={() => setRequestMounted(false)}
 			product={{ id: product.id, title: product.title }}
 			defaultQuantity={Math.max(minOrderQuantity, 1)}
+			launch={launch}
 		/>
 	) : null;
 
@@ -102,13 +105,15 @@ export function UnavailableProductActions({
 				<span className="font-medium text-[var(--text-primary)]">
 					{PRODUCT_STATUS_LABELS[product.status]}.
 				</span>{" "}
-				{canWaitForRestock
-					? "Сообщим, когда товар появится, или оставьте заявку."
-					: "Оставьте заявку — менеджер предложит варианты."}
+				{launch
+					? "Подпишитесь на уведомление о начале продаж или оставьте заявку менеджеру."
+					: canWaitForRestock
+						? "Сообщим, когда товар появится, или оставьте заявку."
+						: "Оставьте заявку — менеджер предложит варианты."}
 			</p>
 			<div className="flex w-full flex-wrap gap-2">
 				{canWaitForRestock && (
-					<div className="min-w-[10rem] flex-1">
+					<div className={launch ? "w-full" : "min-w-[10rem] flex-1"}>
 						<RestockButton product={product} compact={false} />
 					</div>
 				)}
@@ -138,9 +143,12 @@ function RestockButton({
 	 */
 	compact: boolean;
 }) {
+	const launch = product.status === "coming_soon";
+	const event = launch ? "о начале продаж" : "о поступлении";
 	const { isSubscribed, isPending, toggle } = useRestockSubscription(
 		product.id,
 		product.title,
+		event,
 	);
 
 	if (isSubscribed) {
@@ -150,13 +158,17 @@ function RestockButton({
 				disabled={isPending}
 				aria-busy={isPending}
 				onClick={() => void toggle()}
-				aria-label={`Не сообщать о поступлении «${product.title}»`}
+				aria-label={`Не сообщать ${event} «${product.title}»`}
 				className={cn(styles.cta, styles.ctaInCart)}
 			>
 				<span className={styles.ctaInCartIdle}>
 					<BellRing size={15} aria-hidden="true" className="shrink-0" />
 					<span className="truncate">
-						{compact ? "Сообщим" : "Ждём поступления"}
+						{compact
+							? "Сообщим"
+							: launch
+								? "Ждём начала продаж"
+								: "Ждём поступления"}
 					</span>
 				</span>
 				<span className={styles.ctaInCartHover}>
@@ -173,7 +185,7 @@ function RestockButton({
 			disabled={isPending}
 			aria-busy={isPending}
 			onClick={() => void toggle()}
-			aria-label={`Сообщить о поступлении «${product.title}»`}
+			aria-label={`Сообщить ${event} «${product.title}»`}
 			className={cn(styles.cta, styles.ctaQuiet)}
 		>
 			{isPending ? (
@@ -186,7 +198,7 @@ function RestockButton({
 				<Bell size={15} aria-hidden="true" className="shrink-0" />
 			)}
 			<span className="truncate">
-				{compact ? "Сообщить" : "Сообщить о поступлении"}
+				{compact ? "Сообщить" : `Сообщить ${event}`}
 			</span>
 		</button>
 	);

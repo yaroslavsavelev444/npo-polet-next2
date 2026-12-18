@@ -229,7 +229,9 @@ function Scene({
 								</span>
 								<span className={styles.tileTitle}>{product.title}</span>
 								<span className={styles.tilePrice}>
-									{formatPrice(product.price)}
+									{product.price == null
+										? "Скоро в продаже"
+										: formatPrice(product.price)}
 									{product.oldPrice ? (
 										<s className={styles.tileOldPrice}>
 											{formatPrice(product.oldPrice)}

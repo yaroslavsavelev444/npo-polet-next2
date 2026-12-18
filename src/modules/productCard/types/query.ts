@@ -5,7 +5,12 @@ export interface ProductQuery {
 	categoryId?: string; // если уже известен ID
 	isVisible?: boolean;
 	showOnMainPage?: boolean;
-	status?: "available" | "preorder" | "out_of_stock" | "discontinued";
+	status?:
+		| "available"
+		| "preorder"
+		| "coming_soon"
+		| "out_of_stock"
+		| "discontinued";
 	search?: string;
 	priceFrom?: number;
 	priceTo?: number;

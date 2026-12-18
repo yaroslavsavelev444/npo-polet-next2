@@ -22,6 +22,7 @@ export function PriceFilter({
 	showLabel = true,
 }: PriceFilterProps) {
 	const { filters, debouncedUpdateFilters } = useProductFilters();
+	if (priceBounds.max <= 0) return null;
 
 	return (
 		<RangeFilter

@@ -48,7 +48,12 @@ export interface GetProductsOptions {
 	ids?: string[]; // добавить
 
 	category?: string;
-	status?: "available" | "preorder" | "out_of_stock" | "discontinued";
+	status?:
+		| "available"
+		| "preorder"
+		| "coming_soon"
+		| "out_of_stock"
+		| "discontinued";
 	isVisible?: boolean;
 	showOnMainPage?: boolean;
 	minPrice?: number;
@@ -472,6 +477,7 @@ async function fetchCategoryPriceBounds(
 	const baseOptions: GetProductsOptions = {
 		category: categoryId,
 		isVisible: true,
+		minPrice: 0,
 		limit: 1,
 		depth: 0,
 	};
@@ -559,8 +565,8 @@ export interface CategoryPreviewProduct {
 	slug: string;
 	imageUrl: string | null;
 	imageAlt: string;
-	priceForIndividual: number;
-	discount: Product["pricing"]["discount"];
+	priceForIndividual: number | null;
+	discount: NonNullable<Product["pricing"]>["discount"];
 }
 
 /** Сколько товаров показывает меню на раздел. */
@@ -629,7 +635,7 @@ async function fetchCategoryPreviews(): Promise<
 			slug: doc.slug ?? String(doc.id),
 			imageUrl: image.url,
 			imageAlt: image.alt,
-			priceForIndividual: doc.pricing?.priceForIndividual ?? 0,
+			priceForIndividual: doc.pricing?.priceForIndividual ?? null,
 			discount: doc.pricing?.discount,
 		});
 	}

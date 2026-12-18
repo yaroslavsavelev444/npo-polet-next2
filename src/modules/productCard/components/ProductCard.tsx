@@ -46,7 +46,7 @@ export function ProductCard({
 	className,
 }: ProductCardProps) {
 	const { finalPrice, hasDiscount, discountPercentage } =
-		calculatePriceBreakdown(product.priceForIndividual, product.discount);
+		calculatePriceBreakdown(product.priceForIndividual ?? 0, product.discount);
 
 	const href = getProductHref(product, currentCategorySlug);
 
@@ -86,11 +86,13 @@ export function ProductCard({
 					<ProductTitle title={product.title} />
 				</Link>
 
-				<ProductPrice
-					finalPrice={finalPrice}
-					originalPrice={product.priceForIndividual}
-					hasDiscount={hasDiscount}
-				/>
+				{product.priceForIndividual != null && (
+					<ProductPrice
+						finalPrice={finalPrice}
+						originalPrice={product.priceForIndividual}
+						hasDiscount={hasDiscount}
+					/>
+				)}
 
 				<div className={styles.ctaSlot}>
 					<ProductQuantitySelector

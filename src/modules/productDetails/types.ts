@@ -49,8 +49,8 @@ export interface ProductDetailData {
 	description: string;
 	category: ProductDetailCategory | null;
 	images: ProductDetailImage[];
-	priceForIndividual: number;
-	finalPrice: number;
+	priceForIndividual: number | null;
+	finalPrice: number | null;
 	hasDiscount: boolean;
 	discountPercentage: number | null;
 	status: ProductAvailabilityStatus;

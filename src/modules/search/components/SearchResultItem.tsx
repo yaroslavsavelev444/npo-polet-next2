@@ -90,9 +90,11 @@ export function SearchResultItem({
 									: "text-[color:var(--text-primary)]/70",
 							)}
 						>
-							{formatPrice(result.finalPrice)}
+							{result.finalPrice == null
+								? "Скоро в продаже"
+								: formatPrice(result.finalPrice)}
 						</span>
-						{result.hasDiscount && (
+						{result.hasDiscount && result.originalPrice != null && (
 							<span className="text-[color:var(--text-primary)]/35 line-through">
 								{formatPrice(result.originalPrice)}
 							</span>

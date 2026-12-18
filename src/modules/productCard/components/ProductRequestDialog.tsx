@@ -24,6 +24,7 @@ interface Props {
 	product: { id: string; title: string };
 	/** Стартовое количество — минимальная партия товара. */
 	defaultQuantity: number;
+	launch?: boolean;
 }
 
 /**
@@ -49,6 +50,7 @@ export function ProductRequestDialog({
 	onClosed,
 	product,
 	defaultQuantity,
+	launch,
 }: Props) {
 	const [serverError, setServerError] = useState<string | null>(null);
 	const [sent, setSent] = useState(false);
@@ -139,8 +141,8 @@ export function ProductRequestDialog({
 							Заявка отправлена
 						</p>
 						<p className="text-[0.875rem] leading-relaxed">
-							Менеджер перезвонит, чтобы обсудить «{product.title}»: сроки
-							поставки или замену.
+							Менеджер перезвонит и ответит на ваши вопросы о товаре «
+							{product.title}».
 						</p>
 					</div>
 					<Button variant="secondary" size="md" onClick={onClose}>
@@ -155,8 +157,9 @@ export function ProductRequestDialog({
 					className="flex flex-col gap-4"
 				>
 					<p className="text-[0.875rem] leading-relaxed text-[var(--text-secondary)]">
-						Сейчас «{product.title}» купить нельзя. Оставьте контакты — менеджер
-						перезвонит и расскажет о сроках поставки или предложит замену.
+						{launch
+							? `Продажи «${product.title}» ещё не начались. Оставьте контакты, и менеджер ответит на ваши вопросы. Заявка не оформляет заказ.`
+							: `Сейчас «${product.title}» купить нельзя. Оставьте контакты — менеджер перезвонит и расскажет о сроках поставки или предложит замену.`}
 					</p>
 
 					<input type="hidden" {...register("productId")} />
