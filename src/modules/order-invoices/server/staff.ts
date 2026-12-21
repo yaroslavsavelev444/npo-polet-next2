@@ -11,9 +11,9 @@ import {
 } from "../../support-chat/server/db.ts";
 import { openPassword, sealPassword } from "./credentials.ts";
 import { InvoiceError } from "./errors.ts";
+import { buildMailboxTest } from "./messages.ts";
 import { orderMailAddress } from "./policy.ts";
 import {
-	buildMessage,
 	classifySmtp,
 	sendMessage,
 	verifyImap,
@@ -250,12 +250,7 @@ export async function checkMailbox(
 	await liveStaff(db, targetId);
 	const login = await mailboxLogin(db, targetId, current, test);
 	if (test) {
-		const raw = await buildMessage({
-			from: login.email,
-			to: login.email,
-			subject: "Проверка корпоративной почты · НПО «Полёт»",
-			text: "Это тестовое письмо из административной панели НПО «Полёт».",
-		});
+		const raw = await buildMailboxTest(login.email);
 		try {
 			await sendMessage(login, login.email, raw);
 		} catch (error) {

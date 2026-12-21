@@ -33,6 +33,7 @@ export async function notifyOrderStatusChanged(order: Order): Promise<void> {
 				recipientName: order.recipient.fullName,
 				orderNumber: order.orderNumber,
 				status: order.status,
+				selfPickup: order.delivery.method === "self_pickup",
 				trackingNumber: order.delivery.trackingNumber,
 				orderUrl: `${appUrl}/orders/${order.orderNumber}`,
 			},
@@ -63,7 +64,7 @@ export async function notifyOrderCancelled(
 				recipientName: order.recipient.fullName,
 				orderNumber: order.orderNumber,
 				initiatedBy,
-				reason: order.internalNotes ?? null,
+				// В заказе нет публичной причины отмены. internalNotes видит только персонал.
 				supportUrl: `${appUrl}/contacts`,
 			},
 			{ to: getOrderCustomerAddress(order) },

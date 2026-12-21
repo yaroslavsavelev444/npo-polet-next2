@@ -160,6 +160,7 @@ test("пароль привязан к сотруднику и адресу, п�
 test("письмо формируется с исходным вложением и персональным отправителем", async () => {
 	const sender = "employee@example.com";
 	const result = renderOrderInvoice({
+		fileName: "invoice.pdf",
 		orderNumber: "ORD-2026-001",
 		senderName: "Сотрудник",
 		senderEmail: sender,

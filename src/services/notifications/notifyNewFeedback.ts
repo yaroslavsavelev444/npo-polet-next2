@@ -6,6 +6,7 @@ import {
 } from "../email/index.ts";
 import { emailLogger } from "../email/logger.ts";
 import { getAdminEmailAddresses } from "../email/recipients/getAdminEmails.ts";
+import { adminUrl } from "./admin-url.ts";
 
 export interface NewFeedbackNotification {
 	id: number | string;
@@ -44,7 +45,10 @@ export async function notifyNewFeedback(
 				title: feedback.title,
 				description: feedback.description,
 				userEmail: feedback.userEmail,
-				adminUrl: `${appUrl}/admin/collections/feedbacks/${feedback.id}`,
+				adminUrl: adminUrl(
+					`/admin/collections/feedbacks/${feedback.id}`,
+					appUrl,
+				),
 			},
 			{
 				to: admins,

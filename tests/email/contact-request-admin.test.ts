@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { contactRequestAdminEmailTemplate } from "../../src/services/email/templates/contact/contact-request-admin.template.ts";
 import { adminUrl } from "../../src/services/notifications/admin-url.ts";
 
+process.env.NEXT_PUBLIC_APP_URL = "https://shop.example";
+process.env.ADMIN_HOSTNAME = "admin.example";
 const baseData = {
 	name: "Иван",
 	consentAcceptedAt: "2026-12-07T08:30:00Z",

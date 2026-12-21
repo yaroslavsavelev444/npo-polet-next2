@@ -1,7 +1,7 @@
 import type { EmailTemplate, RenderedEmail } from "../../types.ts";
-import { renderButton, renderRow } from "../shared/button.ts";
-import { escapeHtml } from "../shared/escapeHtml.ts";
-import { renderEmailLayout } from "../shared/layout.ts";
+import { caption, facts } from "../shared/blocks.ts";
+import { button } from "../shared/button.ts";
+import { renderEmail } from "../shared/layout.ts";
 
 export interface SupportStaffAlertEmailData {
 	/**
@@ -27,43 +27,44 @@ export interface SupportStaffAlertEmailData {
  * телефонах. Поэтому — только кто, о чём, сколько ждёт и ссылка в консоль.
  */
 function render(data: SupportStaffAlertEmailData): RenderedEmail {
-	const title =
-		data.kind === "new"
-			? "Новый диалог в чате, а на месте никого"
-			: `Покупатель ждёт ответа ${data.waitingMinutes ?? "?"} мин`;
-	const subject =
-		data.kind === "new"
+	const fresh = data.kind === "new";
+	const time = data.waitingMinutes;
+	const minutes =
+		time === undefined
+			? ""
+			: ` ${time} ${({ one: "минуту", few: "минуты" } as Record<string, string>)[new Intl.PluralRules("ru").select(time)] ?? "минут"}`;
+	const title = fresh ? "Новый диалог" : `Клиент ждёт${minutes}`;
+	return renderEmail({
+		subject: fresh
 			? `Чат: новый диалог — ${data.customerName}`
-			: `Чат: нет ответа ${data.waitingMinutes ?? ""} мин — ${data.customerName}`;
-
-	const bodyHtml = `
-    <h1 style="margin:0 0 16px;font-size:18px;color:#18181B;">${escapeHtml(title)}</h1>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
-      ${renderRow("Покупатель", `<strong>${escapeHtml(data.customerName)}</strong>`)}
-      ${renderRow("Тема", escapeHtml(data.topic))}
-      ${renderRow("Диалог", `№${data.conversationId}`)}
-    </table>
-    <p style="margin:16px 0 0;color:#71717A;font-size:12px;line-height:1.5;">
-      Текст переписки в письмо не включается — он доступен только в консоли поддержки.
-    </p>
-    ${renderButton("Открыть в консоли", data.consoleUrl)}
-  `;
-
-	return {
-		subject,
-		html: renderEmailLayout({ previewText: title, bodyHtml }),
-		text: [
-			`${title}.`,
-			`Покупатель: ${data.customerName}`,
-			`Тема: ${data.topic}`,
-			`Диалог №${data.conversationId}`,
-			"",
-			"Текст переписки в письмо не включается — он доступен только в консоли поддержки.",
-			data.consoleUrl,
-		].join("\n"),
-	};
+			: `Чат: нет ответа ${time ?? ""} мин — ${data.customerName}`,
+		preview: fresh
+			? "Новый диалог в чате, менеджеров нет на линии"
+			: `Покупатель ждёт ответа${minutes}`,
+		title,
+		section: "Поддержка",
+		illustration: fresh ? "staff-chat" : "staff-clock",
+		intro: fresh
+			? "Покупатель открыл чат. Сейчас ни одного\nменеджера нет на линии."
+			: "В чате поддержки пока никто не ответил.",
+		blocks: [
+			facts(
+				[
+					["Покупатель", data.customerName],
+					["Тема", data.topic],
+					["Диалог", `№ ${data.conversationId}`],
+				],
+				true,
+			),
+			button(
+				fresh ? "Открыть диалог" : "Ответить в чате",
+				data.consoleUrl,
+				"admin",
+			),
+			caption("Переписку можно прочитать только в консоли поддержки."),
+		],
+	});
 }
-
 export const supportStaffAlertEmailTemplate: EmailTemplate<SupportStaffAlertEmailData> =
 	{
 		id: "support-staff-alert",

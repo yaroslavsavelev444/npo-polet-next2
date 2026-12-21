@@ -39,6 +39,7 @@
 		"test:observability": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/observability/*.test.ts",
 		"test:support-chat": "EMAIL_ENABLED=false node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --import ./tests/support/next-subpath-resolver.mjs --test --test-force-exit --test-concurrency=1 tests/support-chat/*.test.ts",
 		"test:support-chat:load": "EMAIL_ENABLED=false node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --import ./tests/support/next-subpath-resolver.mjs tests/support-chat/load.ts",
+		"preview:email": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types tests/e2e/email-preview.mts",
 		"test:email": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/email/*.test.ts",
 		"test:oauth": "EMAIL_ENABLED=false node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --import ./tests/support/next-subpath-resolver.mjs --test --test-force-exit --test-concurrency=1 tests/auth-oauth/*.test.ts",
 		"test:account-deletion": "EMAIL_ENABLED=false node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --import ./tests/support/next-subpath-resolver.mjs --test --test-force-exit tests/account-deletion/*.test.ts",

@@ -1,8 +1,8 @@
 import type { EmailTemplate, RenderedEmail } from "../../types.ts";
-import { renderButton, renderRow } from "../shared/button.ts";
-import { escapeHtml } from "../shared/escapeHtml.ts";
+import { type Fact, facts } from "../shared/blocks.ts";
+import { button } from "../shared/button.ts";
 import { formatRub } from "../shared/formatters.ts";
-import { renderEmailLayout } from "../shared/layout.ts";
+import { renderEmail } from "../shared/layout.ts";
 
 export interface OrderCreatedUserEmailData {
 	recipientName: string;
@@ -14,29 +14,22 @@ export interface OrderCreatedUserEmailData {
 }
 
 function render(data: OrderCreatedUserEmailData): RenderedEmail {
-	const bodyHtml = `
-    <h1 style="margin:0 0 16px;font-size:18px;color:#18181B;">Спасибо за заказ!</h1>
-    <p style="margin:0 0 20px;color:#52525B;">
-      ${escapeHtml(data.recipientName)}, ваш заказ <strong>№${data.orderNumber}</strong> принят в обработку.
-    </p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
-      ${renderRow("Товаров", String(data.itemsCount))}
-      ${renderRow("Способ получения", escapeHtml(data.deliveryMethodLabel))}
-      ${renderRow("Сумма заказа", formatRub(data.total))}
-    </table>
-    ${renderButton("Посмотреть заказ", data.orderUrl)}
-  `;
-
-	return {
+	const rows: Fact[] = [
+		["Номер заказа", data.orderNumber],
+		["Позиций", String(data.itemsCount)],
+		["Способ получения", data.deliveryMethodLabel],
+	];
+	rows.push(["Сумма заказа", formatRub(data.total), "accent"]);
+	return renderEmail({
 		subject: `Заказ №${data.orderNumber} принят`,
-		html: renderEmailLayout({
-			previewText: `Ваш заказ №${data.orderNumber} принят в обработку`,
-			bodyHtml,
-		}),
-		text: `Заказ №${data.orderNumber} принят. Сумма: ${formatRub(data.total)}. Подробнее: ${data.orderUrl}`,
-	};
+		title: "Спасибо за заказ!",
+		section: "Заказы",
+		preview: `Ваш заказ №${data.orderNumber} принят в обработку`,
+		illustration: "parcel",
+		intro: `${data.recipientName}, мы получили ваш заказ и скоро\nприступим к обработке.`,
+		blocks: [facts(rows), button("Посмотреть заказ", data.orderUrl, "order")],
+	});
 }
-
 export const orderCreatedUserEmailTemplate: EmailTemplate<OrderCreatedUserEmailData> =
 	{
 		id: "order-created-user",

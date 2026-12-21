@@ -1,6 +1,7 @@
 import type { EmailTemplate, RenderedEmail } from "../../types.ts";
+import { caption, facts } from "../shared/blocks.ts";
 import { formatDate } from "../shared/formatters.ts";
-import { renderEmailLayout } from "../shared/layout.ts";
+import { renderEmail } from "../shared/layout.ts";
 
 export interface AccountLockedEmailData {
 	userName: string;
@@ -8,28 +9,21 @@ export interface AccountLockedEmailData {
 }
 
 function render(data: AccountLockedEmailData): RenderedEmail {
-	const bodyHtml = `
-    <h1 style="margin:0 0 16px;font-size:18px;color:#B91C1C;">Аккаунт временно заблокирован</h1>
-    <p style="margin:0 0 12px;color:#52525B;">Здравствуйте, ${data.userName}!</p>
-    <p style="margin:0 0 12px;color:#52525B;">
-      Обнаружено множество неудачных попыток входа в ваш аккаунт.
-      В целях безопасности вход временно заблокирован до ${formatDate(data.lockedUntil)}.
-    </p>
-    <p style="margin:0;color:#71717A;font-size:13px;">
-      Если это были не вы — рекомендуем сменить пароль сразу после разблокировки.
-    </p>
-  `;
-
-	return {
+	return renderEmail({
 		subject: "Ваш аккаунт временно заблокирован",
-		html: renderEmailLayout({
-			previewText: "Обнаружены подозрительные попытки входа",
-			bodyHtml,
-		}),
-		text: `Аккаунт временно заблокирован до ${formatDate(data.lockedUntil)} из-за множества неудачных попыток входа.`,
-	};
+		title: "Вход временно закрыт",
+		section: "Личный кабинет",
+		preview: "Обнаружены подозрительные попытки входа",
+		illustration: "lock",
+		intro: `${data.userName}, мы временно заблокировали вход после нескольких неудачных попыток.`,
+		blocks: [
+			facts([["Войти снова можно", `${formatDate(data.lockedUntil)} МСК`]]),
+			caption(
+				"Если это были не вы, смените пароль,\nкак только доступ восстановится.",
+			),
+		],
+	});
 }
-
 export const accountLockedEmailTemplate: EmailTemplate<AccountLockedEmailData> =
 	{
 		id: "account-locked",

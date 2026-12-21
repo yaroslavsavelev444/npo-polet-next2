@@ -1,6 +1,7 @@
 import type { EmailAdapter } from "payload";
 import { getEmailConfig } from "../../services/email/config.ts";
 import { emailLogger } from "../../services/email/logger.ts";
+import { payloadResetText } from "../../services/email/templates/auth/payload-reset.template.ts";
 import { sendMailWithFailover } from "../../services/email/transport.ts";
 
 /**
@@ -61,6 +62,10 @@ export const projectEmailAdapter: EmailAdapter<unknown> = () => ({
 		// `from` Payload сюда не доходит: отправителя ставит транспорт, под
 		// основной и запасной SMTP свой — чужой адрес серверы не пропускают.
 		const { from: _from, ...mail } = message;
+		if (typeof mail.html === "string" && mail.text === undefined) {
+			const text = payloadResetText(mail.html);
+			if (text) mail.text = text;
+		}
 		return sendMailWithFailover(mail);
 	},
 });

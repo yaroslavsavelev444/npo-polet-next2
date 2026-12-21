@@ -1,5 +1,6 @@
 import type { CollectionAfterChangeHook, CollectionConfig } from "payload";
 import { kickUserSockets } from "../../modules/support-chat/server/kick.ts";
+import { renderCustomerReset } from "../../services/email/templates/auth/payload-reset.template.ts";
 import { notify } from "../../services/notifications/notificationCenter.ts";
 import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 import { isStaffUser, staffOnlyField } from "../access/ownership.ts";
@@ -67,13 +68,11 @@ export const Users: CollectionConfig = {
 		// только встроенный механизм Payload.
 		maxLoginAttempts: 10,
 		lockTime: 15 * 60 * 1000,
-		// generateEmailSubject/generateEmailHTML сюда намеренно не возвращаем:
-		// forgotPasswordAction вызывает payload.forgotPassword с
-		// disableEmail: true и шлёт письмо сам через notifyPasswordReset
-		// (см. её докстринг) — эти колбэки Payload вызывает только из
-		// собственного email-адаптера, который при disableEmail: true не
-		// выполняется вообще, так что здесь они были бы мёртвым кодом.
-		forgotPassword: {},
+		// Только прямой forgotPassword Payload. Витрина использует disableEmail
+		// и отправляет тот же шаблон через notifyPasswordReset.
+		forgotPassword: {
+			generateEmailHTML: (args) => renderCustomerReset(args?.token ?? "").html,
+		},
 	},
 
 	admin: {

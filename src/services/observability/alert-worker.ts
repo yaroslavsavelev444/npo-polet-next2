@@ -7,6 +7,7 @@ import {
 	type ErrorDigestGroup,
 	errorDigestEmailTemplate,
 } from "../email/templates/ops/error-digest.template.ts";
+import { adminUrl } from "../notifications/admin-url.ts";
 import { deliverAlert, sendOpsEmail } from "./delivery.ts";
 import { getPayloadForObservability } from "./payload.ts";
 import {
@@ -184,7 +185,7 @@ export async function runDailyDigest(now = new Date()): Promise<string> {
 		failedJobs: await countFailedJobs(),
 		retentionDays: RETENTION_DAYS,
 		purged,
-		adminUrl: `${base}/admin/collections/error-events`,
+		adminUrl: adminUrl("/admin/collections/error-events", base),
 	});
 
 	if (result.status === "retryable") throw new Error(result.reason);

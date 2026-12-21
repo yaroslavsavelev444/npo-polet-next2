@@ -1,7 +1,7 @@
 import type { EmailTemplate, RenderedEmail } from "../../types.ts";
-import { renderButton } from "../shared/button.ts";
-import { escapeHtml } from "../shared/escapeHtml.ts";
-import { renderEmailLayout } from "../shared/layout.ts";
+import { facts, note } from "../shared/blocks.ts";
+import { button } from "../shared/button.ts";
+import { renderEmail } from "../shared/layout.ts";
 
 export interface ReviewStatusChangedEmailData {
 	userName: string;
@@ -12,26 +12,26 @@ export interface ReviewStatusChangedEmailData {
 }
 
 function render(data: ReviewStatusChangedEmailData): RenderedEmail {
-	const isApproved = data.status === "approved";
-	const heading = isApproved ? "Ваш отзыв опубликован" : "Ваш отзыв отклонён";
-	const message = isApproved
-		? `Спасибо! Ваш отзыв на «${escapeHtml(data.productTitle)}» прошёл модерацию и опубликован.`
-		: `К сожалению, ваш отзыв на «${escapeHtml(data.productTitle)}» не прошёл модерацию.`;
-
-	const bodyHtml = `
-    <h1 style="margin:0 0 16px;font-size:18px;color:${isApproved ? "#18181B" : "#B91C1C"};">${heading}</h1>
-    <p style="margin:0 0 12px;color:#52525B;">${escapeHtml(data.userName)}, ${message}</p>
-    ${!isApproved && data.rejectionReason ? `<p style="margin:0 0 20px;color:#52525B;">Причина: ${escapeHtml(data.rejectionReason)}</p>` : ""}
-    ${renderButton("Открыть товар", data.productUrl)}
-  `;
-
-	return {
-		subject: heading,
-		html: renderEmailLayout({ previewText: message, bodyHtml }),
-		text: `${heading}. ${message}`,
-	};
+	const ok = data.status === "approved";
+	const intro = ok
+		? "спасибо за отзыв! Он прошёл модерацию и появился на странице товара."
+		: `ваш отзыв о товаре «${data.productTitle}» не прошёл модерацию.`;
+	return renderEmail({
+		subject: ok ? "Ваш отзыв опубликован" : "Ваш отзыв отклонён",
+		title: ok ? "Отзыв опубликован" : "Отзыв не опубликован",
+		section: "Отзывы",
+		preview: `Отзыв о товаре «${data.productTitle}» ${ok ? "опубликован" : "не прошёл модерацию"}`,
+		illustration: ok ? "star" : "chat",
+		intro: `${data.userName}, ${intro}`,
+		blocks: [
+			ok && facts([["Товар", data.productTitle]]),
+			!ok &&
+				!!data.rejectionReason?.trim() &&
+				note(`Причина отклонения\n${data.rejectionReason}`),
+			button("Открыть товар", data.productUrl, "product"),
+		],
+	});
 }
-
 export const reviewStatusChangedEmailTemplate: EmailTemplate<ReviewStatusChangedEmailData> =
 	{
 		id: "review-status-changed",

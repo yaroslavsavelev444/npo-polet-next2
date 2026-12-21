@@ -1,7 +1,6 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { z } from "zod";
-import { renderOrderInvoice } from "../../../services/email/templates/orders/order-invoice.template.ts";
 import {
 	assertOrderEditable,
 	orderMailData,
@@ -21,6 +20,7 @@ import {
 import { INVOICE_COMMENT_LIMIT, invoiceId } from "../constants.ts";
 import { InvoiceError } from "./errors.ts";
 import { digestFile, validateInvoice } from "./files.ts";
+import { buildInvoiceMessage } from "./messages.ts";
 import { canMoveToPaymentPending, orderMailAddress } from "./policy.ts";
 import {
 	liveStaff,
@@ -31,7 +31,6 @@ import {
 	type Staff,
 } from "./staff.ts";
 import {
-	buildMessage,
 	classifyImap,
 	classifySmtp,
 	findOrSaveSent,
@@ -421,24 +420,14 @@ export async function sendInvoice(
 			const id = invoiceId(data.id);
 			const messageId = `<invoice.${id}@${mailbox.email.split("@")[1]}>`;
 			const comment = data.comment.replace(/\r\n?/g, "\n").trim();
-			const content = renderOrderInvoice({
+			const { raw, subject } = await buildInvoiceMessage({
 				orderNumber: order.order_number,
 				senderName: actor.name,
 				senderEmail: mailbox.email,
 				comment,
-			});
-			const raw = await buildMessage({
-				...content,
-				from: { name: actor.name, address: mailbox.email },
-				to: recipient,
+				recipient,
 				messageId,
-				attachments: [
-					{
-						filename: file.name,
-						content: file.content,
-						contentType: file.mime,
-					},
-				],
+				file,
 			});
 			const [attempt] = await rows<{ confirmation_sequence: string }>(
 				tx,
@@ -449,7 +438,7 @@ export async function sendInvoice(
 				document_owner_id, document_owner_version
 			) VALUES (
 				${id}, ${file.id}, ${actor.id}, ${actor.name}, ${mailbox.email}, ${recipient},
-				${order.version}::timestamptz, ${order.snapshot}, ${content.subject}, ${comment || null}, ${messageId},
+				${order.version}::timestamptz, ${order.snapshot}, ${subject}, ${comment || null}, ${messageId},
 				clock_timestamp(), 'sending', ${raw}, ${order.user_id}, ${order.document_owner_version}
 			) RETURNING confirmation_sequence
 		`,

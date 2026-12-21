@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { getCachedSettings } from "@/payload/services/settings.service";
+import { PageContainer } from "@/shared/components/PageContainer";
 import { cn } from "@/utils/cn";
 import { getPrimaryEmail, getPrimaryPhone } from "@/utils/settings-helpers";
 
@@ -28,16 +29,8 @@ import { getPrimaryEmail, getPrimaryPhone } from "@/utils/settings-helpers";
  * ────────────────────────────────────────────────────────────────────────────
  * ВЫРАВНИВАНИЕ
  * ────────────────────────────────────────────────────────────────────────────
- * Поля и предельная ширина повторяют NavbarShell (24px по краям, контент до
- * 1400px, прижат влево, НЕ центрирован). Иначе телефон и логотип стоят на
- * разных вертикалях, и две полосы шапки не читаются как одна деталь.
- * Меняя раскладку навбара, поправьте и здесь.
- *
- * Поля заданы в ПИКСЕЛЯХ, а не в rem, и это не небрежность: @once-ui-system
- * масштабирует корневой кегль по ширине окна (на 768px он 15px, а не 16px),
- * поэтому `px-[1.5rem]` давал 22.5px против жёстких 24px у навбара — телефон
- * стоял на полтора пикселя левее логотипа. Навбар задаёт отступ инлайновым
- * `padding: "12px 24px"`, значит и здесь единица должна быть той же.
+ * Контент центрируется в пределах 1320px. Внешняя полоса даёт по 24px
+ * с каждой стороны и сохраняет фон на всю ширину окна.
  *
  * На мобильных полоса скрыта: её содержимое целиком продублировано в
  * бургер-меню, а в одну строку оно не помещается.
@@ -63,7 +56,7 @@ export const TopHeader = async () => {
 
 	return (
 		<div className="hidden w-full border-b border-[var(--rule)] bg-[var(--void-deep)] px-[24px] sm:block">
-			<div className="flex w-full max-w-[1400px] items-center justify-between gap-[1.5rem] py-[8px]">
+			<PageContainer className="flex max-w-[1320px] items-center justify-between gap-[1.5rem] px-[0px] py-[8px] sm:px-[0px]">
 				{/* ── Контакты ──────────────────────────────────────────────
 				    Набраны моноширинным: это данные, которые списывают,
 				    набирают и сверяют, а не подпись — тот же приём, что у
@@ -116,8 +109,7 @@ export const TopHeader = async () => {
 				<nav aria-label="Дополнительная навигация" className="shrink-0">
 					{/* Отрицательное поле снимает висящий межбуквенный интервал
 					    после последней буквы: трекинг 0.08em входит в ширину
-					    строки и отодвигал бы правый край ссылок на 1-2px правее
-					    правого края навбара. */}
+					    строки и влияет на видимый отступ от края контейнера. */}
 					<ul className="-mr-[0.08em] flex list-none items-center gap-[1.25rem] p-0 leading-none">
 						{SECONDARY_LINKS.map((link) => (
 							<li key={link.href} className="leading-none">
@@ -136,7 +128,7 @@ export const TopHeader = async () => {
 						))}
 					</ul>
 				</nav>
-			</div>
+			</PageContainer>
 		</div>
 	);
 };

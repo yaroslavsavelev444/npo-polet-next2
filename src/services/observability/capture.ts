@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { hostname as osHostname } from "node:os";
+import { adminUrl } from "../notifications/admin-url.ts";
 import { deliverAlert, getAlertRecipients } from "./delivery.ts";
 import { computeFingerprint } from "./fingerprint.ts";
 import { isClientFault, normalizeError } from "./normalize.ts";
@@ -54,7 +55,7 @@ function adminUrlFor(id: string | number): string {
 	const base = (
 		process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
 	).replace(/\/$/, "");
-	return `${base}/admin/collections/error-events/${id}`;
+	return adminUrl(`/admin/collections/error-events/${id}`, base);
 }
 
 const inFlight = new Set<Promise<void>>();

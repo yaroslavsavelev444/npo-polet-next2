@@ -1,8 +1,8 @@
 import type { EmailTemplate, RenderedEmail } from "../../types.ts";
-import { renderButton, renderRow } from "../shared/button.ts";
-import { escapeHtml } from "../shared/escapeHtml.ts";
+import { caption, type Fact, facts, note } from "../shared/blocks.ts";
+import { button } from "../shared/button.ts";
 import { formatDate } from "../shared/formatters.ts";
-import { renderEmailLayout } from "../shared/layout.ts";
+import { renderEmail } from "../shared/layout.ts";
 
 export interface ContactRequestAdminEmailData {
 	/**
@@ -36,95 +36,66 @@ export interface ContactRequestAdminEmailData {
  */
 const HEADINGS = {
 	general: {
+		illustration: "staff-envelope",
+		intro: "Посетитель заполнил форму на странице «Контакты».",
 		title: "Новое сообщение со страницы «Контакты»",
 		subject: "Сообщение с сайта",
 	},
 	print3d: {
+		illustration: "staff-print",
+		intro: "Запрос на расчёт стоимости и срока изготовления.",
 		title: "Новая заявка на 3D-печать",
 		subject: "Заявка на 3D-печать",
 	},
 	product: {
+		illustration: "staff-parcel",
+		intro: "Покупатель оставил заявку на товар.",
 		title: "Новая заявка на товар",
 		subject: "Заявка на товар",
 	},
 } as const;
 
 function render(data: ContactRequestAdminEmailData): RenderedEmail {
-	// Сообщение — многострочный пользовательский текст: экранируем и сохраняем
-	// переносы строк.
-	const messageHtml = data.message
-		? escapeHtml(data.message).replace(/\n/g, "<br/>")
-		: "";
-	const consentAt = formatDate(data.consentAcceptedAt);
 	const heading = HEADINGS[data.topic];
-	const printRows: [string, string][] = [];
+	const rows: Fact[] = [["Имя", data.name]];
+	if (data.email) rows.push(["Почта", data.email, "email"]);
+	if (data.phone) rows.push(["Телефон", data.phone, "phone"]);
+	if (data.product)
+		rows.push(
+			["Товар", data.product.title, { product: data.product.url }],
+			["Количество", `${data.product.quantity} шт.`],
+		);
 	if (data.topic === "print3d" && data.print) {
-		if (data.print.quantity !== undefined)
-			printRows.push(["Тираж", `${data.print.quantity} шт.`]);
-		if (data.print.deadline)
-			printRows.push(["Желаемый срок", data.print.deadline]);
-		printRows.push([
+		const { quantity, deadline, hasAttachment } = data.print;
+		if (quantity !== undefined) rows.push(["Тираж", `${quantity} шт.`]);
+		if (deadline) rows.push(["Желаемый срок", deadline]);
+		rows.push([
 			"Вложение",
-			data.print.hasAttachment ? "Доступно в карточке заявки" : "Без файла",
+			hasAttachment ? "Доступно в карточке заявки" : "Без файла",
 		]);
 	}
-	const phoneRow = data.phone
-		? renderRow(
-				"Телефон",
-				`<a href="tel:${encodeURIComponent(data.phone.replace(/[^\d+]/g, ""))}" style="color:#FF4500;text-decoration:none;">${escapeHtml(data.phone)}</a>`,
-			)
-		: "";
-
-	const bodyHtml = `
-    <h1 style="margin:0 0 16px;font-size:18px;color:#18181B;">${heading.title}</h1>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
-      ${renderRow("Имя", `<strong>${escapeHtml(data.name)}</strong>`)}
-      ${data.email ? renderRow("Email", `<a href="mailto:${encodeURIComponent(data.email)}" style="color:#FF4500;text-decoration:none;">${escapeHtml(data.email)}</a>`) : ""}
-      ${phoneRow}
-      ${data.product ? renderRow("Товар", `<a href="${data.product.url}" style="color:#FF4500;text-decoration:none;">${escapeHtml(data.product.title)}</a>`) : ""}
-      ${data.product ? renderRow("Количество", `${data.product.quantity} шт.`) : ""}
-      ${printRows.map(([label, value]) => renderRow(label, escapeHtml(value))).join("")}
-    </table>
-    ${
-			messageHtml
-				? `<div style="margin-top:16px;padding:12px 14px;background:#F4F4F5;border-radius:8px;color:#18181B;font-size:14px;line-height:1.5;">
-      ${messageHtml}
-    </div>`
-				: ""
-		}
-    <p style="margin:16px 0 0;color:#71717A;font-size:12px;line-height:1.5;">
-      Согласие на обработку персональных данных подтверждено ${escapeHtml(consentAt)} (МСК).
-      Редакция документа: <a href="${data.consentUrl}" style="color:#71717A;">${escapeHtml(data.consentUrl)}</a>
-    </p>
-    ${renderButton("Открыть в админке", data.adminUrl)}
-  `;
-
-	return {
+	return renderEmail({
 		subject: `${heading.subject}: ${data.name}`,
-		html: renderEmailLayout({
-			previewText: `${heading.title} от ${data.name}`,
-			bodyHtml,
-		}),
-		text: [
-			`${heading.title}.`,
-			`Имя: ${data.name}`,
-			...(data.email ? [`Email: ${data.email}`] : []),
-			...(data.phone ? [`Телефон: ${data.phone}`] : []),
-			...(data.product
-				? [
-						`Товар: ${data.product.title} — ${data.product.url}`,
-						`Количество: ${data.product.quantity} шт.`,
-					]
-				: []),
-			...printRows.map(([label, value]) => `${label}: ${value}`),
-			"",
-			...(data.message ? [data.message, ""] : []),
-			`Согласие на обработку ПДн подтверждено ${consentAt} (МСК): ${data.consentUrl}`,
-			data.adminUrl,
-		].join("\n"),
-	};
+		preview: `${heading.title} от ${data.name}`,
+		title: heading.subject,
+		section: "Отдел продаж",
+		illustration: heading.illustration,
+		intro: heading.intro,
+		blocks: [
+			facts(rows, true),
+			note(data.message),
+			button(
+				data.topic === "general" ? "Открыть обращение" : "Открыть заявку",
+				data.adminUrl,
+				"admin",
+			),
+			caption(
+				`Согласие на обработку персональных данных получено\n${formatDate(data.consentAcceptedAt)} МСК`,
+				data.consentUrl,
+			),
+		],
+	});
 }
-
 export const contactRequestAdminEmailTemplate: EmailTemplate<ContactRequestAdminEmailData> =
 	{
 		id: "contact-request-admin",

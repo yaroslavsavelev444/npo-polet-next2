@@ -1,6 +1,8 @@
 // src/payload/collections/Admins.ts
+
 import type { CollectionConfig } from "payload";
 import { SUPPORT_TOPICS } from "../../modules/support-chat/lib/constants.ts";
+import { renderAdminReset } from "../../services/email/templates/auth/payload-reset.template.ts";
 
 export const Admins: CollectionConfig = {
 	slug: "admins",
@@ -13,6 +15,9 @@ export const Admins: CollectionConfig = {
 	},
 
 	auth: {
+		forgotPassword: {
+			generateEmailHTML: (args) => renderAdminReset(args?.token ?? "").html,
+		},
 		tokenExpiration: 60 * 60 * 8,
 
 		maxLoginAttempts: 5,

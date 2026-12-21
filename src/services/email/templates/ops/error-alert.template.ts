@@ -1,9 +1,9 @@
 import type { SafeAlert, Severity } from "../../../observability/types.ts";
 import type { EmailTemplate, RenderedEmail } from "../../types.ts";
-import { renderButton, renderRow } from "../shared/button.ts";
-import { escapeHtml } from "../shared/escapeHtml.ts";
+import { caption, facts as factTable, note } from "../shared/blocks.ts";
+import { button } from "../shared/button.ts";
 import { formatDate } from "../shared/formatters.ts";
-import { renderEmailLayout } from "../shared/layout.ts";
+import { renderEmail } from "../shared/layout.ts";
 
 /**
  * Письмо дежурному о серверной ошибке.
@@ -24,12 +24,6 @@ const SEVERITY_LABEL: Record<Severity, string> = {
 	warning: "ПРЕДУПРЕЖДЕНИЕ",
 };
 
-const SEVERITY_COLOR: Record<Severity, string> = {
-	fatal: "#B91C1C",
-	error: "#DC2626",
-	warning: "#B45309",
-};
-
 const SOURCE_LABEL: Record<SafeAlert["source"], string> = {
 	http: "HTTP-запрос",
 	action: "Server Action",
@@ -44,11 +38,6 @@ const TRIGGER_LABEL: Record<SafeAlert["stats"]["trigger"], string> = {
 	"cooldown-expired": "сводка за период",
 	burst: "резкий рост частоты",
 };
-
-const PRE_STYLE =
-	"margin:8px 0 0;padding:12px 14px;background:#F4F4F5;border-radius:8px;" +
-	"font-family:Menlo,Consolas,monospace;font-size:12px;line-height:1.5;" +
-	"white-space:pre-wrap;word-break:break-all;color:#18181B;";
 
 export function errorAlertSubject(alert: SafeAlert): string {
 	const parts = [
@@ -66,9 +55,9 @@ export function errorAlertSubject(alert: SafeAlert): string {
 /** Факты о случае. Пустые строки в таблицу не попадают. */
 function facts(alert: SafeAlert): [string, string][] {
 	const rows: [string, string][] = [
-		["Когда", `${formatDate(alert.at)} МСК`],
-		["Где", `${alert.processName} · ${SOURCE_LABEL[alert.source]}`],
 		["Стенд", alert.environment],
+		["Время", `${formatDate(alert.at)} МСК`],
+		["Процесс", `${alert.processName} · ${SOURCE_LABEL[alert.source]}`],
 	];
 
 	if (alert.module) rows.push(["Модуль", alert.module]);
@@ -95,10 +84,7 @@ function facts(alert: SafeAlert): [string, string][] {
 
 function occurrences(alert: SafeAlert): [string, string][] {
 	const { stats } = alert;
-	const rows: [string, string][] = [
-		["Повод", TRIGGER_LABEL[stats.trigger]],
-		["Повторений", String(stats.occurrences)],
-	];
+	const rows: [string, string][] = [["Повторений", String(stats.occurrences)]];
 
 	if (stats.occurrences > 1) {
 		rows.push(["Впервые", `${formatDate(stats.firstSeen)} МСК`]);
@@ -139,73 +125,39 @@ function selfNotices(alert: SafeAlert): string[] {
 	return notices;
 }
 
-function table(rows: [string, string][]): string {
-	return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:12px;">
-      ${rows.map(([label, value]) => renderRow(escapeHtml(label), escapeHtml(value))).join("")}
-    </table>`;
-}
-
-function pre(title: string, lines: string[]): string {
-	return `<p style="margin:20px 0 0;color:#71717A;font-size:13px;">${escapeHtml(title)}</p>
-    <div style="${PRE_STYLE}">${escapeHtml(lines.join("\n"))}</div>`;
-}
-
 function render(alert: SafeAlert): RenderedEmail {
-	const notices = selfNotices(alert);
-	const reference = [
-		`errorId     ${alert.errorId}`,
-		`fingerprint ${alert.fingerprint}`,
-	];
-
-	const bodyHtml = `
-    <h1 style="margin:0 0 8px;font-size:18px;color:${SEVERITY_COLOR[alert.severity]};">Сбой в работе сайта</h1>
-    <p style="margin:0;font-size:15px;color:#18181B;"><strong>${escapeHtml(alert.errorName)}</strong>: ${escapeHtml(alert.message)}</p>
-    ${table(facts(alert))}
-    ${table(occurrences(alert))}
-    ${alert.causes.length > 0 ? pre("Причина", alert.causes) : ""}
-    ${alert.frames.length > 0 ? pre("Стек вызовов", alert.frames) : ""}
-    ${alert.adminUrl ? renderButton("Открыть запись", alert.adminUrl) : ""}
-    <p style="margin:20px 0 0;color:#71717A;font-size:12px;line-height:1.5;">
-      Письмо намеренно неполное: исходный текст ошибки, пользователь, IP и
-      данные запроса остаются на сервере — в карточке записи журнала ошибок.
-    </p>
-    <div style="${PRE_STYLE}">${escapeHtml(reference.join("\n"))}</div>
-    ${
-			notices.length > 0
-				? `<ul style="margin:16px 0 0;padding-left:18px;color:#71717A;font-size:12px;line-height:1.5;">${notices
-						.map((notice) => `<li>${escapeHtml(notice)}</li>`)
-						.join("")}</ul>`
-				: ""
-		}
-  `;
-
-	const where = alert.module ?? SOURCE_LABEL[alert.source];
-
-	return {
+	const { severity, stats } = alert;
+	const heading = {
+		fatal: "Сбой процесса",
+		error: "Ошибка на сайте",
+		warning: "Предупреждение",
+	}[severity];
+	const trigger = TRIGGER_LABEL[stats.trigger];
+	const detail = `${alert.errorName}${alert.code ? ` (${alert.code})` : ""} · ${alert.message}\nerrorId   ${alert.errorId}     fingerprint   ${alert.fingerprint}`;
+	return renderEmail({
 		subject: errorAlertSubject(alert),
-		html: renderEmailLayout({
-			previewText: `${alert.message} — ${where}`,
-			bodyHtml,
-		}),
-		text: [
-			`Сбой в работе сайта`,
-			`${alert.errorName}: ${alert.message}`,
-			"",
-			...facts(alert).map(([label, value]) => `${label}: ${value}`),
-			"",
-			...occurrences(alert).map(([label, value]) => `${label}: ${value}`),
-			...(alert.causes.length > 0 ? ["", "Причина:", ...alert.causes] : []),
-			...(alert.frames.length > 0
-				? ["", "Стек вызовов:", ...alert.frames]
-				: []),
-			"",
-			...(alert.adminUrl ? [`Открыть запись: ${alert.adminUrl}`] : []),
-			...reference,
-			...(notices.length > 0 ? ["", ...notices] : []),
-		].join("\n"),
-	};
+		preview: `${alert.message} — ${alert.module ?? SOURCE_LABEL[alert.source]}`,
+		title: heading,
+		section: "Мониторинг",
+		illustration: severity === "warning" ? "staff-clock" : "staff-warning",
+		intro: `${SEVERITY_LABEL[severity][0] + SEVERITY_LABEL[severity].slice(1).toLowerCase()}  ·  ${trigger}`,
+		blocks: [
+			factTable([...facts(alert), ...occurrences(alert)], true),
+			note(detail),
+			alert.causes.length > 0 &&
+				note(["Причина", ...alert.causes].join("\n"), true),
+			alert.frames.length > 0 &&
+				note(["Стек вызовов", ...alert.frames].join("\n"), true),
+			alert.adminUrl
+				? button("Открыть запись", alert.adminUrl, "admin")
+				: undefined,
+			caption(
+				"Полная информация доступна в журнале ошибок. Исходный текст, данные запроса, пользователь и IP остаются на сервере.",
+			),
+			...selfNotices(alert).map((value) => note(value)),
+		],
+	});
 }
-
 export const errorAlertEmailTemplate: EmailTemplate<SafeAlert> = {
 	id: "error-alert",
 	render,

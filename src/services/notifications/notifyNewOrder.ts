@@ -13,6 +13,7 @@ import {
 import { emailLogger } from "../email/logger.ts";
 import { getAdminEmailAddresses } from "../email/recipients/getAdminEmails.ts";
 import { getOrderCustomerAddress } from "../email/recipients/getOrderStakeholders.ts";
+import { adminUrl } from "./admin-url.ts";
 
 const DELIVERY_LABELS: Record<Order["delivery"]["method"], string> = {
 	door_to_door: "Курьер до двери",
@@ -55,7 +56,7 @@ export async function notifyNewOrder(
 				"Не удалось отправить пользователю подтверждение заказа",
 				{
 					orderNumber: order.orderNumber,
-					error: error instanceof Error ? error.message : String(error),
+					error: error instanceof Error ? error.name : "Unknown",
 				},
 			),
 		);
@@ -77,8 +78,9 @@ export async function notifyNewOrder(
 							: undefined,
 					itemsCount,
 					total: order.pricing.total,
+					deliveryMethodLabel: DELIVERY_LABELS[order.delivery.method],
 					paymentMethodLabel: PAYMENT_LABELS[order.payment.method],
-					adminUrl: `${appUrl}/admin/collections/orders/${order.id}`,
+					adminUrl: adminUrl(`/admin/collections/orders/${order.id}`, appUrl),
 				},
 				{ to: admins },
 			);
@@ -86,7 +88,7 @@ export async function notifyNewOrder(
 		.catch((error) =>
 			emailLogger.error("Не удалось уведомить админов о новом заказе", {
 				orderNumber: order.orderNumber,
-				error: error instanceof Error ? error.message : String(error),
+				error: error instanceof Error ? error.name : "Unknown",
 			}),
 		);
 

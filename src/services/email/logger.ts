@@ -1,6 +1,17 @@
 type LogContext = Record<string, unknown>;
 
 function buildPayload(level: string, message: string, context?: LogContext) {
+	// Ответ SMTP и адреса получателей могут содержать контактные данные.
+	if (
+		context?.templateId === "order-created-user" ||
+		context?.templateId === "order-created-admin"
+	) {
+		context = {
+			templateId: context.templateId,
+			attempt: context.attempt,
+			maxAttempts: context.maxAttempts,
+		};
+	}
 	return {
 		scope: "email",
 		level,
