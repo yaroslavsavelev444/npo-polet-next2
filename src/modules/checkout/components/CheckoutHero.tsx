@@ -5,6 +5,7 @@ import { formatPrice } from "@/modules/productCard";
 import catalog from "@/modules/productCatalog/components/Catalog.module.css";
 import { Reveal, RevealWords } from "@/shared/components/motion/Reveal";
 import { PageContainer } from "@/shared/components/PageContainer";
+import { rubles } from "../../cdek/domain";
 import { pluralPositions } from "../lib/checkout-labels";
 import styles from "./Checkout.module.css";
 
@@ -14,6 +15,7 @@ interface Props {
 	positions: number;
 	itemsQuantity: number;
 	total: number;
+	totalLabel?: string;
 	/** Идёт пересчёт — показанная сумма относится к прошлому состоянию. */
 	isStale: boolean;
 }
@@ -45,6 +47,7 @@ export function CheckoutHero({
 	positions,
 	itemsQuantity,
 	total,
+	totalLabel = "к оплате",
 	isStale,
 }: Props) {
 	return (
@@ -105,9 +108,11 @@ export function CheckoutHero({
 											isStale ? styles.sumStale : ""
 										}`}
 									>
-										{formatPrice(total)}
+										{totalLabel === "к оплате"
+											? formatPrice(total)
+											: rubles(total)}
 									</dd>
-									<dt className={`order-1 ${catalog.micro}`}>к оплате</dt>
+									<dt className={`order-1 ${catalog.micro}`}>{totalLabel}</dt>
 								</div>
 							</dl>
 						</Reveal>

@@ -26,6 +26,7 @@ export interface OrderItemPreview {
 }
 
 export interface OrderListItemView {
+	cdek?: import("../cdek/domain").PublicOrder | null;
 	id: string;
 	orderNumber: string;
 	status: OrderStatus;

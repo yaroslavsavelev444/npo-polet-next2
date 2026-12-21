@@ -13,6 +13,7 @@ export type CheckoutPaymentMethod =
 	| "self_pickup_cash";
 
 export interface TransportCompanyOption {
+	cdek?: import("../../cdek/domain").Flags;
 	id: string;
 	name: string;
 	phone: string | null;
@@ -41,6 +42,7 @@ export interface SavedRecipient {
 }
 
 export interface SavedDelivery {
+	cdek?: import("../../cdek/domain").Selection;
 	method: CheckoutDeliveryMethod;
 	address?: Partial<CheckoutAddress>;
 	transportCompanyId?: string;
@@ -183,6 +185,7 @@ export interface CheckoutContactsFormValue {
 }
 
 export interface CheckoutDeliveryInput {
+	cdek?: import("../../cdek/domain").Selection;
 	method: CheckoutDeliveryMethod;
 	includeShippingInInvoice?: boolean;
 	address?: CheckoutAddress;

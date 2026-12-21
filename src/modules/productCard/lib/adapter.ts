@@ -102,8 +102,9 @@ export function mapProductToCardData(
 	const maxOrderQuantity = product.inventory?.maxOrderQuantity ?? 9999;
 
 	return {
-		id: product.id.toLocaleString(),
+		id: String(product.id),
 		title: product.title,
+		sku: product.sku ?? null,
 		slug: product.slug ?? "",
 		description: product.description ?? "",
 		images,

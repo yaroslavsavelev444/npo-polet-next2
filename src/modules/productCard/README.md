@@ -39,12 +39,7 @@ modules/productCard/
 а только её маленькие интерактивные части — меньше JS на клиенте, быстрее
 LCP/TTI.
 
-**Адаптер вместо прямого использования Payload-типа.** Текущая Payload-схема
-`products` не содержит `sku`, `rating`, `reviewsCount` и нормального диапазона
-цен для опта — но они использовались в старом UI. Вместо того чтобы размазать
-эти допущения по компонентам, весь маппинг `Product -> ProductCardData` стоит
-в одном файле — `lib/adapter.ts`. Когда поля появятся в схеме, меняется
-только адаптер.
+**Адаптер.** `lib/adapter.ts` переводит `Product` в `ProductCardData`. Необязательный артикул `sku` берётся из карточки товара. В разметке для поисковых систем при отсутствии артикула используется прежнее значение `slug`.
 
 ```ts
 import { mapProductToCardData } from "@/modules/productCard";
@@ -53,11 +48,7 @@ import type { Product } from "@/payload-types";
 const cardData = mapProductToCardData(product); // Product приходит из getCachedProducts()
 ```
 
-**Роутинг.** `/category/[categorySlug]/products/[id]` (используется id товара,
-т.к. slug/sku ещё не гарантированы в схеме). См. `lib/routing.ts`.
-Когда появится отдельный route
-`app/(frontend)/category/[categorySlug]/products/[id]/page.tsx`, эта функция —
-единственное место, которое надо будет поправить, если формат URL изменится.
+**Роутинг.** `/category/[categorySlug]/products/[slug]`. Если у старого товара ещё нет `slug`, используется ID. Смена артикула не влияет на ссылки. См. `lib/routing.ts`.
 
 **Клиентское состояние (корзина/избранное).** Гибридная схема:
 - `zustand` (`src/shared/store/cartStore.ts`, `wishlistStore.ts`) — источник
@@ -144,9 +135,6 @@ function CategoryGrid({ products, categorySlug }: { products: Product[]; categor
 - ~~`rating`/`reviewsCount`~~ — сделано: денормализованы в
   `analytics.ratingAverage`/`analytics.reviewsCount` товара, обновляются хуком
   отзывов (`payload/services/product-rating.db.ts`); по ним же сортирует каталог.
-- **`lib/adapter.ts`**: нет `sku` в схеме — используется `id` для URL. Если
-  `sku` понадобится для отображения (не только для роутинга), добавить поле
-  в коллекцию `Products` и прокинуть в адаптер.
 - **`shared/store/cartStore.ts` / `wishlistStore.ts`**: нет серверной
   синхронизации (см. TODO-комментарии в файлах) — это следующий шаг при
   реализации страниц `/cart` и `/wishlist`. Понадобятся Payload-коллекции

@@ -37,6 +37,13 @@ import {
 	sendMessage,
 } from "./transport.ts";
 
+export function requireShipping(order: { shipping_pending: boolean }) {
+	if (order.shipping_pending)
+		throw new InvoiceError(
+			"Перед отправкой счёта подтвердите стоимость доставки СДЭК и согласование с покупателем.",
+		);
+}
+
 export const SENT_SETTLE_MS = 15_000;
 const legacyImapError =
 	"Яндекс не подтвердил сохранение копии в «Отправленных».";
@@ -151,7 +158,10 @@ export async function listInvoices(
 		sender: mailbox
 			? { email: mailbox.email, revision: mailbox.revision }
 			: null,
-		canSend: Boolean(recipient && mailboxCanSend(mailbox)),
+		shippingPending: order.shipping_pending,
+		canSend: Boolean(
+			!order.shipping_pending && recipient && mailboxCanSend(mailbox),
+		),
 		files: files.map(
 			({
 				order_snapshot,
@@ -387,6 +397,7 @@ export async function sendInvoice(
 					"Повторную отправку можно выполнить через минуту.",
 				);
 			}
+			requireShipping(order);
 			const recipient = orderMailAddress(order.recipient_email);
 			if (!recipient)
 				throw new InvoiceError("В заказе нет корректного email покупателя.");
@@ -470,6 +481,7 @@ export async function sendInvoice(
 	let login;
 	try {
 		const current = await orderMailData(db, orderId);
+		requireShipping(current);
 		if (
 			current.document_owner_version !== prepared.ownerVersion ||
 			current.snapshot !== prepared.snapshot ||

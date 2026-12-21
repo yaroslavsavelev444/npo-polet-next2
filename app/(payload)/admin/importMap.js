@@ -36,6 +36,7 @@ import { ChecklistFeatureClient as ChecklistFeatureClient_e70f5e05f09f93e00b997e
 import { FaqFeedbackField as FaqFeedbackField_227d942cbfd7c5760975f3dcb7587967 } from '@/modules/faq/admin/FaqFeedbackField'
 import { FaqQuestionRowLabel as FaqQuestionRowLabel_8d8e10dfc01b708570170de9cd7be6b7 } from '@/payload/collections/FaqQuestionRowLabel'
 import { HomeDocumentRowLabel as HomeDocumentRowLabel_9ed9fe4ea83c1de3edb3f090bf40a96a } from '@/payload/fields/HomeDocumentRowLabel'
+import { Diagnostics as Diagnostics_05d58abc8befad766d44a744bfeea6c1 } from '@/modules/cdek/Admin'
 import { ManagerNavigation as ManagerNavigation_2c6a28f53f2f6a866bea45881a15c1cb } from '@/modules/manager-work/admin/ManagerNavigation'
 import { ManagerWorkProvider as ManagerWorkProvider_927061f5036a0cdff969a67003f04554 } from '@/modules/manager-work/admin/ManagerWorkProvider'
 import { SupportConsoleView as SupportConsoleView_6108a700fbd4d9109653cdf079bcb0db } from '@/modules/support-chat/admin/SupportConsoleView'
@@ -83,6 +84,7 @@ export const importMap = {
   "@/modules/faq/admin/FaqFeedbackField#FaqFeedbackField": FaqFeedbackField_227d942cbfd7c5760975f3dcb7587967,
   "@/payload/collections/FaqQuestionRowLabel#FaqQuestionRowLabel": FaqQuestionRowLabel_8d8e10dfc01b708570170de9cd7be6b7,
   "@/payload/fields/HomeDocumentRowLabel#HomeDocumentRowLabel": HomeDocumentRowLabel_9ed9fe4ea83c1de3edb3f090bf40a96a,
+  "@/modules/cdek/Admin#Diagnostics": Diagnostics_05d58abc8befad766d44a744bfeea6c1,
   "@/modules/manager-work/admin/ManagerNavigation#ManagerNavigation": ManagerNavigation_2c6a28f53f2f6a866bea45881a15c1cb,
   "@/modules/manager-work/admin/ManagerWorkProvider#ManagerWorkProvider": ManagerWorkProvider_927061f5036a0cdff969a67003f04554,
   "@/modules/support-chat/admin/SupportConsoleView#SupportConsoleView": SupportConsoleView_6108a700fbd4d9109653cdf079bcb0db,

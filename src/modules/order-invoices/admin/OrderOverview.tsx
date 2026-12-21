@@ -19,6 +19,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { ShippingPanel } from "../../cdek/Admin";
 import { PAYMENT_STATUS_LABELS } from "../../orders/lib/labels";
 import type { InvoicePaymentUpdate } from "../server/invoices";
 import { loadOrderOverview } from "./actions";
@@ -284,6 +285,13 @@ function OverviewBody({
 								<OverviewSection key={group.title} group={group} />
 							))}
 						</>
+					)}
+					{data?.cdek && (
+						<ShippingPanel
+							key={version}
+							id={orderId}
+							disabled={readOnly || disabled || modified}
+						/>
 					)}
 					<InvoicePanel
 						orderId={orderId}

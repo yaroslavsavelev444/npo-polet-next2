@@ -13,7 +13,14 @@ export const Products: CollectionConfig = {
 	labels: { singular: "Товар", plural: "Товары" },
 	admin: {
 		useAsTitle: "title",
-		defaultColumns: ["title", "category", "priceForIndividual", "status"],
+		defaultColumns: [
+			"title",
+			"sku",
+			"category",
+			"priceForIndividual",
+			"status",
+		],
+		listSearchableFields: ["title", "sku", "slug"],
 	},
 	versions: {
 		drafts: true,
@@ -47,6 +54,26 @@ export const Products: CollectionConfig = {
 					label: "Заголовок",
 					required: true,
 					localized: true,
+				},
+				{
+					name: "sku",
+					label: "Артикул",
+					type: "text",
+					unique: true,
+					index: true,
+					maxLength: 100,
+					admin: {
+						description:
+							"Можно заполнить позже. Артикул должен быть уникальным и сохраняется заглавными буквами.",
+					},
+					hooks: {
+						beforeValidate: [
+							({ value }) =>
+								typeof value === "string"
+									? value.trim().normalize("NFC").toUpperCase() || null
+									: value,
+						],
+					},
 				},
 				{
 					name: "slug",

@@ -72,6 +72,7 @@ export const CHECKOUT_FIELD_IDS = {
  */
 export const CHECKOUT_FIELD_ORDER = [
 	"delivery.transportCompanyId",
+	"delivery.cdek",
 	"delivery.address.city",
 	"delivery.address.street",
 	"delivery.address.house",
@@ -119,6 +120,11 @@ export const CHECKOUT_FIELDS: Record<string, CheckoutFieldMeta> = {
 		label: "Номер для связи",
 		section: "contacts",
 		elementId: CHECKOUT_FIELD_IDS.contactPreference,
+	},
+	"delivery.cdek": {
+		label: "СДЭК",
+		section: "delivery",
+		elementId: "cdek-choice",
 	},
 	"delivery.transportCompanyId": {
 		label: "Транспортная компания",

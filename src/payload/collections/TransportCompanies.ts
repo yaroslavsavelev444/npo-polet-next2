@@ -34,6 +34,48 @@ const TransportCompanies: CollectionConfig = {
 		afterDelete: [createRevalidateCacheHook("transport-companies")],
 	},
 	fields: [
+		{
+			type: "select",
+			name: "provider",
+			label: "Провайдер доставки",
+			required: true,
+			defaultValue: "manual",
+			options: [
+				{ label: "Вручную", value: "manual" },
+				{ label: "СДЭК", value: "cdek" },
+			],
+			admin: {
+				description:
+					"СДЭК можно привязать только к одной компании. Для отключения используйте настройки СДЭК.",
+			},
+			access: {
+				update: ({ req }) =>
+					req.user?.collection === "admins" && req.user.role === "superadmin",
+				create: ({ req }) =>
+					req.user?.collection === "admins" && req.user.role === "superadmin",
+			},
+			validate: async (
+				value: unknown,
+				{
+					req,
+					id,
+				}: { req: import("payload").PayloadRequest; id?: number | string },
+			) => {
+				if (!req?.payload || value !== "cdek") return true;
+				const existing = await req.payload.find({
+					collection: "transport-companies",
+					req,
+					where: { provider: { equals: "cdek" } },
+					limit: 1,
+					depth: 0,
+				});
+				return (
+					!existing.docs.length ||
+					String(existing.docs[0].id) === String(id) ||
+					"СДЭК уже привязан к другой транспортной компании"
+				);
+			},
+		},
 		{ label: "Название", name: "name", type: "text", required: true },
 		{ label: "Телефон", name: "phone", type: "text" },
 		{ label: "Сайт", name: "website", type: "text" },

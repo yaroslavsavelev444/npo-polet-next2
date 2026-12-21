@@ -1,4 +1,5 @@
 import type { Order } from "../../../../payload-types.ts";
+import { type PublicOrder, statusText } from "../../cdek/domain.ts";
 import { formatAddress } from "../../checkout/lib/address.ts";
 import {
 	DELIVERY_METHOD_LABELS,
@@ -110,7 +111,12 @@ export function buildOrderOverview(order: Order) {
 				: null,
 		],
 	]);
+	const shipping = order.cdek as PublicOrder | null;
 	add("Доставка", [
+		["СДЭК", shipping ? statusText(shipping) : null],
+		["Код ПВЗ", shipping?.point?.code],
+		["Оценка", money(shipping?.price?.amount)],
+		["Подтверждено", money(shipping?.confirmed)],
 		["Способ", delivery?.method && DELIVERY_METHOD_LABELS[delivery.method]],
 		["Транспортная компания", carrier?.name],
 		["Пункт самовывоза", pickup?.name],
@@ -144,8 +150,18 @@ export function buildOrderOverview(order: Order) {
 		["Промокод", order.promoCode?.code],
 		["Скидка по промокоду", money(pricing?.promoDiscountAmount)],
 		["Все скидки", money(pricing?.discount)],
-		["Доставка", money(pricing?.shippingCost)],
-		["Итого", money(pricing?.total)],
+		[
+			shipping ? "Доставка в счёте" : "Доставка",
+			shipping && shipping.confirmed == null
+				? "Сумма не подтверждена"
+				: money(pricing?.shippingCost),
+		],
+		[
+			shipping?.invoice && shipping.confirmed == null
+				? "Товары после скидок"
+				: "Итого",
+			money(pricing?.total),
+		],
 	]);
 	add("Оплата", [
 		["Способ", payment?.method && PAYMENT_METHOD_LABELS[payment.method]],

@@ -112,7 +112,7 @@ export function buildProductJsonLd(
 		name: product.title,
 		description: product.description,
 		image: product.images.map((img) => img.url).filter(Boolean),
-		sku: product.slug,
+		sku: product.sku || product.slug,
 		// category намеренно не передаётся. Search Console (сентябрь 2026)
 		// помечал название раздела сайта («Ручные сеткомёты») как «Недопустимое
 		// значение в поле category», хотя документация уже допускает текст

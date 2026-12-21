@@ -30,6 +30,8 @@ import { num, queryOne } from "../../support-chat/server/db.ts";
 
 /** Колонки заказа с данными покупателя и получателя: при обезличивании — NULL. */
 export const ORDER_PERSONAL_COLUMNS = [
+	"cdek",
+	"cdek_private",
 	"recipient_phone",
 	"recipient_contact_person",
 	"contact_phone",

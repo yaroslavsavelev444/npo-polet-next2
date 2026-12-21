@@ -8,6 +8,13 @@ import { toEcommerceProduct } from "@/modules/analytics/lib/ecommerce-product";
 import { getCurrentUser } from "@/modules/auth/lib/getCurrentUser";
 import { getRequestMeta } from "@/modules/auth/lib/utils";
 import { buildCartView } from "@/modules/cart/lib/build-cart-view";
+import { Rejected, unavailable } from "@/modules/cdek/domain";
+import {
+	limit,
+	preview,
+	type Verified,
+	verifyDelivery,
+} from "@/modules/cdek/server";
 import { normalizePromoCode } from "@/modules/promo/lib/promo-code";
 import {
 	clearCartItems,
@@ -104,6 +111,39 @@ export async function submitOrderAction(
 
 	const payload = await getPayloadInstance();
 	const meta = await getRequestMeta();
+	const prior = await readCheckoutAttempt(
+		payload.db.drizzle,
+		user.id,
+		attempt.id,
+	);
+	if (prior?.state === "created") return { success: true, data: prior.receipt };
+	let verified: Verified | undefined;
+	let problem = "";
+	const parsed = checkoutSchema.safeParse(input);
+	if (
+		!prior &&
+		parsed.success &&
+		parsed.data.delivery.cdek &&
+		parsed.data.delivery.method !== "self_pickup"
+	) {
+		try {
+			await limit(String(user.id), "submit", 8);
+			verified = (
+				await preview(
+					payload,
+					user.id,
+					{
+						action: "quote",
+						delivery: parsed.data.delivery,
+						promo: parsed.data.promoCode,
+					},
+					true,
+				)
+			).verified;
+		} catch (e) {
+			problem = e instanceof Rejected ? e.message : unavailable;
+		}
+	}
 	const { result, order } = await withCheckoutTransaction(
 		payload,
 		user.id,
@@ -130,15 +170,25 @@ export async function submitOrderAction(
 				};
 			}
 
-			const outcome = await placeOrder(
-				input,
-				attempt.cartKey,
-				user.id,
-				meta,
-				payload,
-				db,
-				req,
-			);
+			const outcome: PlacementOutcome = problem
+				? {
+						result: {
+							success: false,
+							error: "VALIDATION_ERROR",
+							message: problem,
+							fieldErrors: { "delivery.cdek": problem },
+						},
+					}
+				: await placeOrder(
+						input,
+						attempt.cartKey,
+						user.id,
+						meta,
+						payload,
+						db,
+						req,
+						verified,
+					);
 			await recordCheckoutAttempt(
 				db,
 				user.id,
@@ -208,6 +258,7 @@ async function placeOrder(
 	payload: Awaited<ReturnType<typeof getPayloadInstance>>,
 	db: TransactionDatabase,
 	req: Partial<PayloadRequest>,
+	verified?: Verified,
 ): Promise<PlacementOutcome> {
 	const parsed = checkoutSchema.safeParse(input);
 	if (!parsed.success) {
@@ -359,6 +410,33 @@ async function placeOrder(
 		};
 	}
 
+	let shipping: Verified | undefined;
+	try {
+		shipping = await verifyDelivery(
+			payload,
+			db,
+			req,
+			form.delivery,
+			cartView,
+			pricing.total,
+			promoCode,
+			verified,
+		);
+	} catch (e) {
+		if (!(e instanceof Rejected)) throw e;
+		return {
+			result: {
+				success: false,
+				error: "VALIDATION_ERROR",
+				message: e.message,
+				fieldErrors: {
+					[form.delivery.cdek
+						? "delivery.cdek"
+						: "delivery.transportCompanyId"]: e.message,
+				},
+			},
+		};
+	}
 	// ── Активация промокода ────────────────────────────────────────────────
 	//
 	// Списывается ДО создания заказа. Обратный порядок («создать заказ, затем
@@ -414,6 +492,12 @@ async function placeOrder(
 		req,
 	});
 
+	if (shipping) {
+		await db.execute(
+			sql`UPDATE orders SET cdek=${JSON.stringify(shipping.order)}::jsonb,cdek_private=${JSON.stringify(shipping.privateData)}::jsonb WHERE id=${order.id}`,
+		);
+		order.cdek = shipping.order;
+	}
 	if (redemptionId) {
 		await attachRedemptionToOrder(db, redemptionId, String(order.id));
 	}
@@ -436,6 +520,7 @@ async function placeOrder(
 			delivery: form.delivery.saveAddress
 				? {
 						method: form.delivery.method,
+						cdek: form.delivery.cdek,
 						address: form.delivery.address,
 						transportCompanyId: form.delivery.transportCompanyId,
 						pickupPointId: form.delivery.pickupPointId,

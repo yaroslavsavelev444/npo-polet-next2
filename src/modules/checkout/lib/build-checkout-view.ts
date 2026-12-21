@@ -2,8 +2,11 @@ import { buildCartView } from "@/modules/cart/lib/build-cart-view";
 import { getCartByUserId } from "@/payload/services/carts.service";
 import { getCheckoutPreferences } from "@/payload/services/checkout-preferences.service";
 import { getCachedCompaniesByUser } from "@/payload/services/companies.service";
+import { getPayloadInstance } from "@/payload/services/getPayload";
 import { getCachedPickupPoints } from "@/payload/services/pickup-points.service";
 import { getCachedTransportCompanies } from "@/payload/services/transport-companies.service";
+import { choice } from "../../cdek/domain";
+import { configuration, flags } from "../../cdek/server";
 import { isDadataConfigured } from "../server/dadata-client";
 import type {
 	CheckoutView,
@@ -47,6 +50,7 @@ export async function buildCheckoutView(userId: string): Promise<CheckoutView> {
 
 	const savedDelivery: SavedDelivery | null = preferences?.delivery?.method
 		? {
+				cdek: choice.safeParse(preferences.cdek).data,
 				method: preferences.delivery.method as SavedDelivery["method"],
 				// normalizeAddress приводит и старый сохранённый адрес (только
 				// город/улица/дом), и новый к одной форме: форма оформления работает
@@ -81,11 +85,18 @@ export async function buildCheckoutView(userId: string): Promise<CheckoutView> {
 			workingHours: p.workingHours ?? null,
 		}));
 
+	const settings = transportCompaniesResult.docs.some(
+		(t) => t.provider === "cdek",
+	)
+		? await configuration(await getPayloadInstance()).catch(() => null)
+		: null;
 	const transportCompanies: TransportCompanyOption[] =
 		transportCompaniesResult.docs
 			.filter((company) => company.isActive !== false)
 			.map((company) => ({
 				id: String(company.id),
+				cdek:
+					company.provider === "cdek" ? flags(settings ?? {}, cart) : undefined,
 				name: company.name,
 				phone: company.phone ?? null,
 			}));

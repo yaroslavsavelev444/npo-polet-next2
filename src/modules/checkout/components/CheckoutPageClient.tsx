@@ -26,6 +26,8 @@ import type { PromoApplyPreview } from "@/modules/promo";
 import { PromoCodeField } from "@/modules/promo";
 import { PageContainer } from "@/shared/components/PageContainer";
 import { appToast } from "@/shared/lib/toast";
+import { bill } from "../../cdek/domain";
+import { normalizeDelivery, useOffers } from "../../cdek/Picker";
 import {
 	resolveCheckoutAttemptAction,
 	submitOrderAction,
@@ -170,7 +172,7 @@ export function CheckoutPageClient({
 	const [draftVersion, setDraftVersion] = useState(0);
 	const {
 		contacts,
-		delivery,
+		delivery: storedDelivery,
 		company,
 		paymentMethod,
 		notes,
@@ -228,6 +230,12 @@ export function CheckoutPageClient({
 	 * (телефон с маской), а сервер получал другие (E.164), и результаты
 	 * расходились бы.
 	 */
+	const cartKey = useMemo(() => getCheckoutCartKey(cart), [cart]);
+	const delivery = useMemo(
+		() => normalizeDelivery(storedDelivery, initialView.transportCompanies),
+		[storedDelivery, initialView.transportCompanies],
+	);
+	const quotes = useOffers(delivery, cartKey, promo?.code);
 	const submitValue = useMemo<CheckoutSubmitInput>(
 		() => ({
 			customer: { phone: normalizeRuPhone(contacts.customerPhone) },
@@ -243,13 +251,13 @@ export function CheckoutPageClient({
 				saveRecipient: contacts.saveRecipient,
 			},
 			contactPreference: contacts.callPreference,
-			delivery,
+			delivery: quotes.delivery,
 			company: company.isCompany ? company : undefined,
 			paymentMethod,
 			notes,
 			promoCode: promo?.code,
 		}),
-		[contacts, delivery, company, paymentMethod, notes, promo],
+		[contacts, quotes.delivery, company, paymentMethod, notes, promo],
 	);
 
 	const validation = useCheckoutValidation(submitValue);
@@ -285,8 +293,17 @@ export function CheckoutPageClient({
 	 * любое изменение любой из этих величин делает показанную скидку скидкой
 	 * от корзины, которой больше нет.
 	 */
-	const cartKey = useMemo(() => getCheckoutCartKey(cart), [cart]);
-
+	const displayTotal = bill(
+		totals.total,
+		!!delivery.includeShippingInInvoice,
+		quotes.offer?.price?.amount ?? null,
+	);
+	const totalLabel =
+		delivery.cdek && !quotes.offer?.price
+			? "товары"
+			: delivery.cdek && delivery.includeShippingInInvoice
+				? "предварительно"
+				: "к оплате";
 	// Суммы пересчитываются — показанные относятся к прошлому состоянию, и
 	// молчать об этом нельзя.
 	const isStale = isCartMutating || isPromoRevalidating;
@@ -572,6 +589,12 @@ export function CheckoutPageClient({
 					return;
 				}
 
+				if (result.fieldErrors?.["delivery.cdek"]) {
+					quotes.retry();
+					setFormError(result.message);
+					setSummaryFocusToken((token) => token + 1);
+					return;
+				}
 				if (result.fieldErrors && Object.keys(result.fieldErrors).length > 0) {
 					validation.setServerErrors(result.fieldErrors, submitted);
 					validation.revealAll();
@@ -581,8 +604,8 @@ export function CheckoutPageClient({
 
 				setFormError(result.message);
 				appToast.warning(result.message);
-			} catch (error) {
-				console.error("[checkout] submit failed:", error);
+			} catch {
+				console.error("[checkout] Не получен результат оформления");
 				inFlightRef.current = false;
 				checkAttempt();
 			}
@@ -702,12 +725,13 @@ export function CheckoutPageClient({
 				breadcrumbs={breadcrumbs}
 				positions={totals.positions}
 				itemsQuantity={totals.itemsQuantity}
-				total={totals.total}
+				total={displayTotal}
+				totalLabel={totalLabel}
 				isStale={isStale}
 			/>
 
 			<PageContainer>
-				<div className={styles.layout}>
+				<div className={styles.layout + " ym-hide-content"}>
 					<div className={styles.form}>
 						<div
 							className={styles.draftBar}
@@ -766,6 +790,7 @@ export function CheckoutPageClient({
 							state={sectionStates.delivery}
 						>
 							<DeliverySection
+								quotes={quotes}
 								key={draftVersion}
 								value={delivery}
 								onChange={handleDeliveryChange}
@@ -827,7 +852,8 @@ export function CheckoutPageClient({
 								onChange={(next) => updateDraft({ paymentMethod: next })}
 								available={availablePaymentMethods}
 								error={visibleErrors.paymentMethod}
-								total={totals.total}
+								total={displayTotal}
+								totalLabel={totalLabel}
 								limitedByDelivery={availablePaymentMethods.length === 1}
 							/>
 						</CheckoutSection>
@@ -851,6 +877,9 @@ export function CheckoutPageClient({
 
 					<aside className={styles.aside} aria-label="Стоимость заказа">
 						<OrderSummaryPanel
+							offer={quotes.offer}
+							displayTotal={displayTotal}
+							totalLabel={totalLabel}
 							totals={totals}
 							contacts={contacts}
 							delivery={delivery}
@@ -885,7 +914,8 @@ export function CheckoutPageClient({
 			</PageContainer>
 
 			<CheckoutDock
-				total={totals.total}
+				total={displayTotal}
+				totalLabel={totalLabel}
 				isStale={isStale}
 				panelRef={summaryRef}
 				onJump={handleJumpToSummary}

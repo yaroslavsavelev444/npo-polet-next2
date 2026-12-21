@@ -16,6 +16,7 @@ export interface OrderCreatedAdminEmailData {
 	itemsCount: number;
 	total: number;
 	deliveryMethodLabel?: string;
+	shipping?: string;
 	paymentMethodLabel: string;
 	adminUrl: string;
 }
@@ -37,9 +38,14 @@ function render(data: OrderCreatedAdminEmailData): RenderedEmail {
 	);
 	if (data.deliveryMethodLabel)
 		rows.push(["Способ получения", data.deliveryMethodLabel]);
-	rows.push(["Сумма", formatRub(data.total), "accent"]);
+	if (data.shipping) rows.push(["Доставка", data.shipping]);
+	rows.push([
+		data.shipping ? "Товары после скидок" : "Сумма",
+		formatRub(data.total),
+		"accent",
+	]);
 	return renderEmail({
-		subject: `Новый заказ №${data.orderNumber} — ${formatRub(data.total)}`,
+		subject: `Новый заказ №${data.orderNumber} — ${data.shipping ? "товары " : ""}${formatRub(data.total)}`,
 		title: "Новый заказ",
 		section: "Отдел продаж",
 		preview: `Новый заказ №${data.orderNumber}`,

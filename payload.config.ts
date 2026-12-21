@@ -49,6 +49,7 @@ import { UserIdentities } from "./src/payload/collections/UserIdentities.ts";
 import { Wishlists } from "./src/payload/collections/Wishlists.ts";
 import { projectEmailAdapter } from "./src/payload/email/adapter.ts";
 import { AlertingSettings } from "./src/payload/globals/AlertingSettings.ts";
+import { Cdek } from "./src/payload/globals/Cdek.ts";
 import { SecuritySolutions } from "./src/payload/globals/SecuritySolutions.ts";
 import { Settings } from "./src/payload/globals/Settings.ts";
 import { SupportSettings } from "./src/payload/globals/SupportSettings.ts";
@@ -142,7 +143,13 @@ export default buildConfig({
 	// (src/payload/lexical/knowledgeEditor.ts).
 	editor: lexicalEditor(),
 
-	globals: [Settings, SecuritySolutions, AlertingSettings, SupportSettings],
+	globals: [
+		Settings,
+		Cdek,
+		SecuritySolutions,
+		AlertingSettings,
+		SupportSettings,
+	],
 
 	// Ошибки 5xx эндпоинтов Payload — в журнал ошибок и письмом дежурному
 	// (src/services/observability/README.md).

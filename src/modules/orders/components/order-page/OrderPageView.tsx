@@ -148,6 +148,7 @@ export function OrderPageView({ detail, breadcrumbs, target }: Props) {
 					<aside className={styles.pageRail} aria-label="Стоимость и действия">
 						<OrderReveal delay={140} className={styles.pageRailInner}>
 							<OrderPriceSummary
+								cdek={detail.cdek}
 								subtotal={detail.pricing.subtotal}
 								discount={detail.pricing.discount}
 								total={detail.pricing.total}

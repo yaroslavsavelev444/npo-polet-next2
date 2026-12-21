@@ -36,6 +36,13 @@ export const CheckoutPreferences: CollectionConfig = {
 
 	fields: [
 		{
+			name: "cdek",
+			label: "СДЭК",
+			type: "json",
+			admin: { hidden: true },
+			access: { update: () => false, create: () => false },
+		},
+		{
 			name: "user",
 			type: "relationship",
 			label: "Пользователь",

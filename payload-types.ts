@@ -172,12 +172,14 @@ export interface Config {
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('ru' | 'en') | ('ru' | 'en')[];
   globals: {
     settings: Setting;
+    cdek: Cdek;
     'security-solutions': SecuritySolution;
     'alerting-settings': AlertingSetting;
     'support-settings': SupportSetting;
   };
   globalsSelect: {
     settings: SettingsSelect<false> | SettingsSelect<true>;
+    cdek: CdekSelect<false> | CdekSelect<true>;
     'security-solutions': SecuritySolutionsSelect<false> | SecuritySolutionsSelect<true>;
     'alerting-settings': AlertingSettingsSelect<false> | AlertingSettingsSelect<true>;
     'support-settings': SupportSettingsSelect<false> | SupportSettingsSelect<true>;
@@ -394,6 +396,10 @@ export interface Product {
   id: number;
   title: string;
   /**
+   * Можно заполнить позже. Артикул должен быть уникальным и сохраняется заглавными буквами.
+   */
+  sku?: string | null;
+  /**
    * Автоматически генерируется из названия при создании
    */
   slug?: string | null;
@@ -564,6 +570,15 @@ export interface Cart {
  */
 export interface Order {
   id: number;
+  cdek?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * Генерируется автоматически
    */
@@ -747,6 +762,10 @@ export interface Order {
  */
 export interface TransportCompany {
   id: number;
+  /**
+   * СДЭК можно привязать только к одной компании. Для отключения используйте настройки СДЭК.
+   */
+  provider: 'manual' | 'cdek';
   name: string;
   phone?: string | null;
   website?: string | null;
@@ -1892,6 +1911,15 @@ export interface AccountDeletionRequest {
  */
 export interface CheckoutPreference {
   id: number;
+  cdek?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   user: number | User;
   recipient?: {
     fullName?: string | null;
@@ -2536,6 +2564,7 @@ export interface CategoriesSelect<T extends boolean = true> {
  */
 export interface ProductsSelect<T extends boolean = true> {
   title?: T;
+  sku?: T;
   slug?: T;
   previousSlugs?:
     | T
@@ -2685,6 +2714,7 @@ export interface CartsSelect<T extends boolean = true> {
  * via the `definition` "orders_select".
  */
 export interface OrdersSelect<T extends boolean = true> {
+  cdek?: T;
   orderNumber?: T;
   user?: T;
   status?: T;
@@ -3085,6 +3115,7 @@ export interface PickupPointsSelect<T extends boolean = true> {
  * via the `definition` "transport-companies_select".
  */
 export interface TransportCompaniesSelect<T extends boolean = true> {
+  provider?: T;
   name?: T;
   phone?: T;
   website?: T;
@@ -3511,6 +3542,7 @@ export interface AccountDeletionRequestsSelect<T extends boolean = true> {
  * via the `definition` "checkout-preferences_select".
  */
 export interface CheckoutPreferencesSelect<T extends boolean = true> {
+  cdek?: T;
   user?: T;
   recipient?:
     | T
@@ -3865,6 +3897,95 @@ export interface Setting {
   createdAt?: string | null;
 }
 /**
+ * У существующей транспортной компании выберите провайдер СДЭК. Вначале сохраните правила, затем проверьте подключение и расчёт.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cdek".
+ */
+export interface Cdek {
+  id: number;
+  pickup?: boolean | null;
+  door?: boolean | null;
+  calculate?: boolean | null;
+  manual?: boolean | null;
+  map?: boolean | null;
+  invoice?: boolean | null;
+  separate?: boolean | null;
+  origin?: number | null;
+  region?: string | null;
+  handover?: ('drop' | 'collect') | null;
+  sender?: string | null;
+  preparation?: string | null;
+  kind?: ('1' | '2') | null;
+  verified?: boolean | null;
+  tariffs?:
+    | {
+        code: number;
+        name: string;
+        method: 'pickup_point' | 'door_to_door';
+        services?:
+          | {
+              code: string;
+              parameter?: string | null;
+              goods?: boolean | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  boxes?:
+    | {
+        key: string;
+        name: string;
+        archived?: boolean | null;
+        length: number;
+        width: number;
+        height: number;
+        inside?: string | null;
+        tare: number;
+        limit?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  profiles?:
+    | {
+        key: string;
+        name: string;
+        archived?: boolean | null;
+        kg?: number | null;
+        individual?: string | null;
+        separate?: boolean | null;
+        repeat?: boolean | null;
+        manual?: boolean | null;
+        ranges?:
+          | {
+              min: number;
+              max: number;
+              box: string;
+              fixed?: number | null;
+              filler?: number | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  approvals?:
+    | {
+        product: number | Product;
+        state: 'unchecked' | 'allowed' | 'denied';
+        basis?: string | null;
+        profile?: string | null;
+        actor?: string | null;
+        at?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "security-solutions".
  */
@@ -4077,6 +4198,93 @@ export interface SettingsSelect<T extends boolean = true> {
         title?: T;
         description?: T;
         keywords?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cdek_select".
+ */
+export interface CdekSelect<T extends boolean = true> {
+  pickup?: T;
+  door?: T;
+  calculate?: T;
+  manual?: T;
+  map?: T;
+  invoice?: T;
+  separate?: T;
+  origin?: T;
+  region?: T;
+  handover?: T;
+  sender?: T;
+  preparation?: T;
+  kind?: T;
+  verified?: T;
+  tariffs?:
+    | T
+    | {
+        code?: T;
+        name?: T;
+        method?: T;
+        services?:
+          | T
+          | {
+              code?: T;
+              parameter?: T;
+              goods?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  boxes?:
+    | T
+    | {
+        key?: T;
+        name?: T;
+        archived?: T;
+        length?: T;
+        width?: T;
+        height?: T;
+        inside?: T;
+        tare?: T;
+        limit?: T;
+        id?: T;
+      };
+  profiles?:
+    | T
+    | {
+        key?: T;
+        name?: T;
+        archived?: T;
+        kg?: T;
+        individual?: T;
+        separate?: T;
+        repeat?: T;
+        manual?: T;
+        ranges?:
+          | T
+          | {
+              min?: T;
+              max?: T;
+              box?: T;
+              fixed?: T;
+              filler?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  approvals?:
+    | T
+    | {
+        product?: T;
+        state?: T;
+        basis?: T;
+        profile?: T;
+        actor?: T;
+        at?: T;
+        id?: T;
       };
   updatedAt?: T;
   createdAt?: T;

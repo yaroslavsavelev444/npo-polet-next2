@@ -1,0 +1,81 @@
+.picker {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.65rem;
+	overflow-wrap: anywhere;
+	font-size: 0.94rem;
+	color: var(--text-primary);
+	scroll-margin-top: 8rem;
+}
+.picker small {
+	display: block;
+	color: var(--text-secondary);
+	font-size: 0.84rem;
+	margin-block: 0.25rem;
+}
+.picker button:not(.map *) {
+	cursor: pointer;
+	color: var(--primary);
+	text-align: left;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.picker :focus-visible,
+.picker:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
+}
+.picker [role="alert"] {
+	color: var(--error);
+}
+.picker > :empty:not(.map) {
+	display: none;
+}
+.list {
+	max-height: 21rem;
+	overflow: auto;
+	overscroll-behavior: contain;
+	padding: 4px;
+}
+.list button {
+	display: block;
+	width: 100%;
+	padding: 0.85rem;
+	border-top: 1px solid var(--rule);
+	color: inherit;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+.offers {
+	display: grid;
+	gap: 0.5rem;
+}
+.picker .offers > button,
+.manual {
+	padding: 1rem;
+	border: 1px solid var(--rule);
+	border-radius: 0.75rem;
+	color: inherit;
+	text-decoration: none;
+}
+.manual {
+	display: grid;
+	gap: 0.85rem;
+	background: var(--media-plate);
+	line-height: 1.45;
+}
+.manual p {
+	margin-top: 0.35rem;
+	color: var(--text-secondary);
+}
+.picker .offers > button:hover,
+.picker .offers > button[aria-pressed="true"],
+.list button:hover,
+.list button[aria-pressed="true"] {
+	background: var(--media-plate);
+	box-shadow: inset 3px 0 var(--primary);
+}
+.map {
+	height: 20rem;
+	isolation: isolate;
+}

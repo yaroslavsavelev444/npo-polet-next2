@@ -4,7 +4,7 @@
  * Типы модуля карточки товара.
  *
  * `ProductCardData` — нормализованная вью-модель карточки. Она НЕ совпадает
- * один в один с Payload-типом `Product`: часть полей (sku, rating, reviewsCount,
+ * один в один с Payload-типом `Product`: часть полей (rating, reviewsCount,
  * priceForWholesale и т.д.) в текущей схеме Payload ещё не существует.
  * Чтобы не размазывать риск "схема ещё не готова" по всем компонентам,
  * вся мапа Product -> ProductCardData живёт в одном месте — `lib/adapter.ts`.
@@ -42,6 +42,7 @@ export interface ProductCardCategory {
 export interface ProductCardData {
 	id: string;
 	title: string;
+	sku?: string | null;
 	slug: string;
 	description?: string;
 	images: ProductCardImage[];

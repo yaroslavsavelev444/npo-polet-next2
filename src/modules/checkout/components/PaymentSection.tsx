@@ -3,6 +3,7 @@
 import { Banknote, Check, CreditCard, FileText, Info } from "lucide-react";
 import type { ComponentType } from "react";
 import { formatPrice } from "@/modules/productCard";
+import { rubles } from "../../cdek/domain";
 import { CHECKOUT_FIELD_IDS } from "../lib/checkout-fields";
 import { PAYMENT_OPTIONS } from "../lib/checkout-labels";
 import type { CheckoutPaymentMethod } from "../types";
@@ -24,6 +25,7 @@ interface Props {
 	error?: string;
 	/** Сумма, о которой идёт речь. Показывается в пояснении под выбором. */
 	total: number;
+	totalLabel?: string;
 	/** Выбор сузился из-за способа доставки — это нужно объяснить. */
 	limitedByDelivery: boolean;
 }
@@ -52,6 +54,7 @@ export function PaymentSection({
 	available,
 	error,
 	total,
+	totalLabel = "к оплате",
 	limitedByDelivery,
 }: Props) {
 	const selected = PAYMENT_OPTIONS[value];
@@ -118,8 +121,14 @@ export function PaymentSection({
 			<p role="status" className={`${styles.notice} ${styles.noticeInfo}`}>
 				<Info size={15} aria-hidden className={styles.noticeIcon} />
 				<span>
-					{selected.afterSubmit}. Сейчас деньги не списываются — к оплате будет{" "}
-					<strong className="tabular-nums">{formatPrice(total)}</strong>.
+					{selected.afterSubmit}. Сейчас деньги не списываются
+					{totalLabel === "к оплате"
+						? " — к оплате будет "
+						: ". Сумма (" + totalLabel + ") "}
+					<strong className="tabular-nums">
+						{totalLabel === "к оплате" ? formatPrice(total) : rubles(total)}
+					</strong>
+					.
 				</span>
 			</p>
 		</>

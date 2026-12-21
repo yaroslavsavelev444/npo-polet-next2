@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { submission } from "../../cdek/domain.ts";
 import {
 	isValidPromoCodeFormat,
 	normalizePromoCode,
@@ -64,6 +65,16 @@ export const ADDRESS_ERROR_FIELDS = [
 	"postalCode",
 ] as const;
 
+export const deliverySchema = z.object({
+	cdek: submission.optional(),
+	method: z.enum(["door_to_door", "pickup_point", "self_pickup"]),
+	address: addressSchema.optional(),
+	transportCompanyId: z.string().optional(),
+	pickupPointId: z.string().optional(),
+	notes: z.string().max(1000).optional(),
+	saveAddress: z.boolean(),
+	includeShippingInInvoice: z.boolean().default(false),
+});
 export const checkoutSchema = z
 	.object({
 		// Телефон того, кто оформляет заказ. Обязателен всегда: в профиле
@@ -87,15 +98,7 @@ export const checkoutSchema = z
 		// как копия номера: заказ обязан помнить, ЧЕЙ номер выбран, иначе
 		// различие «получатель / контакт» снова схлопнется в один телефон.
 		contactPreference: z.enum(["customer", "recipient"]),
-		delivery: z.object({
-			method: z.enum(["door_to_door", "pickup_point", "self_pickup"]),
-			address: addressSchema.optional(),
-			transportCompanyId: z.string().optional(),
-			pickupPointId: z.string().optional(),
-			notes: z.string().max(1000).optional(),
-			saveAddress: z.boolean(),
-			includeShippingInInvoice: z.boolean().default(false),
-		}),
+		delivery: deliverySchema,
 		company: z
 			.object({
 				isCompany: z.boolean(),
@@ -199,7 +202,14 @@ export const checkoutSchema = z
 			// Населённый пункт: город ИЛИ посёлок/село. DaData для сельских
 			// адресов оставляет `city` пустым и заполняет `settlement` — старая
 			// проверка только по city отклоняла такие адреса целиком.
-			if (city.length < 2 && settlement.length < 2) {
+			const point = !!data.delivery.cdek && !isCourier;
+			if (data.delivery.cdek && !data.delivery.cdek.ticket)
+				ctx.addIssue({
+					code: "custom",
+					path: ["delivery", "cdek"],
+					message: "Подтвердите направление и условия СДЭК",
+				});
+			if (!point && city.length < 2 && settlement.length < 2) {
 				ctx.addIssue({
 					code: "custom",
 					path: ["delivery", "address", "city"],
@@ -208,14 +218,14 @@ export const checkoutSchema = z
 						: "Укажите город назначения",
 				});
 			}
-			if (street.length < 2) {
+			if (!point && street.length < 2) {
 				ctx.addIssue({
 					code: "custom",
 					path: ["delivery", "address", "street"],
 					message: "Укажите улицу",
 				});
 			}
-			if (house.length < 1) {
+			if (!point && house.length < 1) {
 				ctx.addIssue({
 					code: "custom",
 					path: ["delivery", "address", "house"],

@@ -29,6 +29,7 @@ interface SaveCheckoutPreferencesInput {
 		email: string;
 	};
 	delivery?: {
+		cdek?: import("../../modules/cdek/domain").Choice;
 		method: string;
 		/**
 		 * Адрес сохраняется целиком, включая справочные идентификаторы: при
@@ -75,15 +76,18 @@ export async function saveCheckoutPreferences(
 		};
 	}
 	if (input.delivery) {
+		data.cdek = input.delivery.cdek ?? null;
 		data.delivery = {
 			method: input.delivery.method,
-			address: toStoredAddress(input.delivery.address),
+			address: input.delivery.address
+				? toStoredAddress(input.delivery.address)
+				: null,
 			transportCompany: input.delivery.transportCompanyId
 				? Number(input.delivery.transportCompanyId)
-				: undefined,
+				: null,
 			pickupPoint: input.delivery.pickupPointId
 				? Number(input.delivery.pickupPointId)
-				: undefined,
+				: null,
 		};
 	}
 

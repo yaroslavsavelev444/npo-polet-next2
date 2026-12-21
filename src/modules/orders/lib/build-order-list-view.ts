@@ -22,6 +22,7 @@ export function mapOrderToListItem(order: Order): OrderListItemView {
 
 	return {
 		id: String(order.id),
+		cdek: order.cdek as OrderListItemView["cdek"],
 		orderNumber: order.orderNumber,
 		status: order.status,
 		createdAt: order.createdAt,

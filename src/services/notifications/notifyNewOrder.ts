@@ -1,5 +1,6 @@
 import type { BasePayload } from "payload";
 import type { Order } from "../../../payload-types.ts";
+import { type PublicOrder, statusText } from "../../modules/cdek/domain.ts";
 import {
 	getOrderContact,
 	ORDER_CONTACT_OWNER_LABELS,
@@ -46,6 +47,9 @@ export async function notifyNewOrder(
 				orderNumber: order.orderNumber,
 				itemsCount,
 				total: order.pricing.total,
+				shipping: order.cdek
+					? statusText(order.cdek as PublicOrder)
+					: undefined,
 				deliveryMethodLabel: DELIVERY_LABELS[order.delivery.method],
 				orderUrl: `${appUrl}/orders/${order.orderNumber}`,
 			},
@@ -78,6 +82,9 @@ export async function notifyNewOrder(
 							: undefined,
 					itemsCount,
 					total: order.pricing.total,
+					shipping: order.cdek
+						? statusText(order.cdek as PublicOrder)
+						: undefined,
 					deliveryMethodLabel: DELIVERY_LABELS[order.delivery.method],
 					paymentMethodLabel: PAYMENT_LABELS[order.payment.method],
 					adminUrl: adminUrl(`/admin/collections/orders/${order.id}`, appUrl),

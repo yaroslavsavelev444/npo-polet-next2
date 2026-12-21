@@ -2,6 +2,7 @@
 
 import { Check, Home, Info, MapPin, Package, Store, Truck } from "lucide-react";
 import type { ComponentType } from "react";
+import { Picker, type useOffers } from "../../cdek/Picker";
 import { type CheckoutAddress, createEmptyAddress } from "../lib/address";
 import { CHECKOUT_FIELD_IDS } from "../lib/checkout-fields";
 import { DELIVERY_OPTIONS } from "../lib/checkout-labels";
@@ -39,6 +40,7 @@ const MANUAL_FIELD_IDS = {
 };
 
 interface Props {
+	quotes: ReturnType<typeof useOffers>;
 	value: CheckoutDeliveryInput;
 	onChange: (next: CheckoutDeliveryInput) => void;
 	pickupPoints: PickupPointOption[];
@@ -53,29 +55,9 @@ interface Props {
 	onAddressManualModeChange: (manual: boolean) => void;
 }
 
-/**
- * Способ получения заказа.
- *
- * ────────────────────────────────────────────────────────────────────────────
- * ЧТО ИЗМЕНИЛОСЬ ПО СУЩЕСТВУ
- * ────────────────────────────────────────────────────────────────────────────
- * У каждого варианта теперь подписано, во что он обойдётся. Раньше три
- * способа отличались только названием, и вопрос «а сколько стоит доставка»
- * оставался без ответа до самого конца — да и там ответа не было. Цифры у
- * доставки в этом магазине нет (перевозчик считает её по своему тарифу уже
- * после оформления, в заказ она пишется нулём), поэтому вместо выдуманного
- * «0 ₽» подписано условие: «по тарифу перевозчика» или «бесплатно».
- *
- * Порядок вариантов — от самого простого к самому требовательному: самовывоз
- * не просит ничего, кроме выбора пункта; ПВЗ добавляет перевозчика и адрес;
- * курьер — ещё и индекс с данными для подъезда. Самовывоз стоит первым и
- * потому, что он же выбран по умолчанию (см. CheckoutPageClient): выбранный
- * вариант, стоящий третьим, заставляет глаз возвращаться.
- *
- * Поля показываются ТОЛЬКО для выбранного способа: у самовывоза нет ни
- * адреса, ни перевозчика, и место под них не резервируется.
- */
+/** ПВЗ перевозчика и собственные пункты самовывоза используют разные справочники. */
 export function DeliverySection({
+	quotes,
 	value,
 	onChange,
 	pickupPoints,
@@ -93,6 +75,9 @@ export function DeliverySection({
 		value.method === "door_to_door" || value.method === "pickup_point";
 	const isCourier = value.method === "door_to_door";
 
+	const carrier = transportCompanies.find(
+		(t) => t.id === value.transportCompanyId,
+	)?.cdek;
 	const transportCompanyError = errors["delivery.transportCompanyId"];
 	const pickupPointError = errors["delivery.pickupPointId"];
 
@@ -120,7 +105,21 @@ export function DeliverySection({
 							// скринридер обязан сказать «1 из 3», а не «нажато».
 							role="radio"
 							aria-checked={isActive}
-							onClick={() => onChange({ ...value, method })}
+							onClick={() =>
+								!isActive &&
+								onChange(
+									!carrier
+										? { ...value, method }
+										: {
+												...value,
+												method,
+												cdek: undefined,
+												transportCompanyId: undefined,
+												pickupPointId: undefined,
+												includeShippingInInvoice: false,
+											},
+								)
+							}
 							data-selected={isActive || undefined}
 							className={`${styles.option} ${styles.optionStacked}`}
 						>
@@ -243,11 +242,21 @@ export function DeliverySection({
 							label="Транспортная компания"
 							value={value.transportCompanyId ?? ""}
 							error={transportCompanyError}
-							hint={DELIVERY_OPTIONS[value.method].costNote}
+							hint={
+								carrier ? undefined : DELIVERY_OPTIONS[value.method].costNote
+							}
 							required
 							onChange={(e) =>
 								onChange({
 									...value,
+									cdek: undefined,
+									includeShippingInInvoice:
+										carrier ||
+										transportCompanies.find(
+											(item) => item.id === e.target.value,
+										)?.cdek
+											? undefined
+											: value.includeShippingInInvoice,
 									transportCompanyId: e.target.value || undefined,
 								})
 							}
@@ -255,41 +264,68 @@ export function DeliverySection({
 						>
 							<option value="">Выберите компанию</option>
 							{transportCompanies.map((company) => (
-								<option key={company.id} value={company.id}>
+								<option
+									key={company.id}
+									value={company.id}
+									disabled={
+										!!company.cdek &&
+										!(isCourier ? company.cdek.door : company.cdek.pickup)
+									}
+								>
 									{company.name}
+									{company.cdek &&
+									!(isCourier ? company.cdek.door : company.cdek.pickup)
+										? " — недоступно"
+										: ""}
 								</option>
 							))}
 						</SelectField>
 					)}
 
-					<AddressAutocomplete
-						value={address}
-						onChange={updateAddress}
-						onBlur={() => {
-							onFieldBlur("delivery.address.city");
-							onFieldBlur("delivery.address.street");
-							onFieldBlur("delivery.address.house");
-							onFieldBlur("delivery.address.postalCode");
-						}}
-						onFieldBlur={(field) => onFieldBlur(`delivery.address.${field}`)}
-						error={addressSummaryError}
-						fieldErrors={{
-							city: errors["delivery.address.city"],
-							street: errors["delivery.address.street"],
-							house: errors["delivery.address.house"],
-							postalCode: errors["delivery.address.postalCode"],
-						}}
-						requirePostalCode={isCourier}
-						suggestionsEnabled={suggestionsEnabled}
-						manualMode={addressManualMode}
-						onManualModeChange={onAddressManualModeChange}
-						label={isCourier ? "Адрес доставки" : "Адрес пункта выдачи"}
-						placeholder={
-							isCourier ? "Город, улица, дом" : "Город и адрес пункта выдачи"
-						}
-						inputId={CHECKOUT_FIELD_IDS.addressQuery}
-						manualFieldIds={MANUAL_FIELD_IDS}
-					/>
+					{!carrier && transportCompanies.some((t) => t.cdek?.reason) && (
+						<p className={styles.fieldNote}>
+							{transportCompanies.find((t) => t.cdek?.reason)?.cdek?.reason}
+						</p>
+					)}
+					{carrier && (
+						<Picker
+							flags={carrier}
+							value={value}
+							onChange={onChange}
+							quotes={quotes}
+							error={errors["delivery.cdek"]}
+						/>
+					)}
+					{(!carrier || isCourier) && (
+						<AddressAutocomplete
+							value={address}
+							onChange={updateAddress}
+							onBlur={() => {
+								onFieldBlur("delivery.address.city");
+								onFieldBlur("delivery.address.street");
+								onFieldBlur("delivery.address.house");
+								onFieldBlur("delivery.address.postalCode");
+							}}
+							onFieldBlur={(field) => onFieldBlur(`delivery.address.${field}`)}
+							error={addressSummaryError}
+							fieldErrors={{
+								city: errors["delivery.address.city"],
+								street: errors["delivery.address.street"],
+								house: errors["delivery.address.house"],
+								postalCode: errors["delivery.address.postalCode"],
+							}}
+							requirePostalCode={isCourier}
+							suggestionsEnabled={suggestionsEnabled}
+							manualMode={addressManualMode}
+							onManualModeChange={onAddressManualModeChange}
+							label={isCourier ? "Адрес доставки" : "Адрес пункта выдачи"}
+							placeholder={
+								isCourier ? "Город, улица, дом" : "Город и адрес пункта выдачи"
+							}
+							inputId={CHECKOUT_FIELD_IDS.addressQuery}
+							manualFieldIds={MANUAL_FIELD_IDS}
+						/>
+					)}
 				</div>
 			)}
 
@@ -362,14 +398,24 @@ export function DeliverySection({
 					}
 				/>
 
-				<CheckboxRow
-					checked={value.includeShippingInInvoice ?? false}
-					onChange={(checked) =>
-						onChange({ ...value, includeShippingInInvoice: checked })
-					}
-				>
-					Включать стоимость доставки в счёт
-				</CheckboxRow>
+				{(!carrier ||
+					(needsAddress && carrier.invoice && carrier.separate)) && (
+					<CheckboxRow
+						checked={value.includeShippingInInvoice ?? false}
+						onChange={(checked) =>
+							onChange({ ...value, includeShippingInInvoice: checked })
+						}
+					>
+						Включать стоимость доставки в счёт
+					</CheckboxRow>
+				)}
+				{carrier && (!carrier.invoice || !carrier.separate) && (
+					<p>
+						{carrier.invoice
+							? "Доставка включается в счёт"
+							: "Доставка оплачивается отдельно"}
+					</p>
+				)}
 
 				<CheckboxRow
 					checked={value.saveAddress}

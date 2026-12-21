@@ -6,7 +6,8 @@ import type { Executor } from "../../support-chat/server/db.ts";
 
 export const orderSnapshot = sql`md5(jsonb_build_array(
 	(SELECT jsonb_object_agg(key, value) FROM jsonb_each(to_jsonb(o))
-	 WHERE key LIKE 'pricing_%' OR key LIKE 'company_info_%' OR key LIKE 'recipient_%'
+	 WHERE (key='cdek' AND value <> 'null'::jsonb AND o.delivery_include_shipping_in_invoice)
+		OR key LIKE 'pricing_%' OR key LIKE 'company_info_%' OR key LIKE 'recipient_%'
 		OR key LIKE 'delivery_address_%'
 		OR key IN ('order_number', 'payment_method', 'delivery_method',
 			'delivery_include_shipping_in_invoice', 'delivery_transport_company_id', 'delivery_pickup_point_id')),
@@ -14,6 +15,7 @@ export const orderSnapshot = sql`md5(jsonb_build_array(
 )::text)`;
 
 type OrderMailData = {
+	shipping_pending: boolean;
 	order_number: string;
 	recipient_email: string | null;
 	version: string;
@@ -34,7 +36,11 @@ export async function orderMailData(
 	const [order] = await rows<OrderMailData>(
 		db,
 		sql`
-		SELECT o.user_id, o.document_owner_version, o.order_number, o.recipient_email, o.status, o.payment_status,
+		SELECT (o.cdek IS NOT NULL AND o.delivery_include_shipping_in_invoice AND (
+			o.cdek->>'confirmed' IS NULL
+			OR (o.cdek->>'confirmed')::numeric IS DISTINCT FROM o.pricing_shipping_cost
+			OR o.pricing_total IS DISTINCT FROM (o.cdek->>'goods')::numeric + o.pricing_shipping_cost
+		)) AS shipping_pending, o.user_id, o.document_owner_version, o.order_number, o.recipient_email, o.status, o.payment_status,
 			o.payment_method, o.payment_paid_at, o.updated_at::text AS version, ${orderSnapshot} AS snapshot
 		FROM orders o WHERE o.id = ${orderId} ${lock ? sql`FOR UPDATE OF o` : sql``}
 	`,

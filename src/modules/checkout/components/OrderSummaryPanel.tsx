@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import type { ReactNode, Ref } from "react";
 import { formatPrice } from "@/modules/productCard";
+import { rubles } from "../../cdek/domain";
 import { formatAddress, hasHouseLevelPrecision } from "../lib/address";
 import type { CheckoutErrorEntry } from "../lib/checkout-fields";
 import {
@@ -36,6 +37,9 @@ import styles from "./Checkout.module.css";
 import { CheckoutErrorSummary } from "./CheckoutErrorSummary";
 
 interface Props {
+	offer?: import("../../cdek/domain").Offer;
+	displayTotal: number;
+	totalLabel: string;
 	totals: CheckoutTotals;
 	contacts: CheckoutContactsFormValue;
 	delivery: CheckoutDeliveryInput;
@@ -92,6 +96,9 @@ interface Props {
  * незаполненные честно помечены прочерком, а не пропущены.
  */
 export function OrderSummaryPanel({
+	offer,
+	displayTotal,
+	totalLabel,
 	totals,
 	contacts,
 	delivery,
@@ -147,8 +154,9 @@ export function OrderSummaryPanel({
 		DELIVERY_METHOD_LABELS[delivery.method],
 		delivery.method === "self_pickup"
 			? (pickupPoint && `${pickupPoint.name}, ${pickupPoint.address}`) || null
-			: [transportCompany?.name, addressText].filter(Boolean).join(" · ") ||
-				null,
+			: [transportCompany?.name, offer?.point?.address || addressText]
+					.filter(Boolean)
+					.join(" · ") || null,
 	].filter(Boolean) as string[];
 
 	return (
@@ -169,7 +177,11 @@ export function OrderSummaryPanel({
 
 			{/* Суммы — список определений: подпись и значение связаны разметкой,
 			    а не только расположением на экране. */}
-			<dl className={styles.sum} aria-busy={isStale || undefined}>
+			<dl
+				aria-live="polite"
+				className={styles.sum}
+				aria-busy={isStale || undefined}
+			>
 				<div className={styles.sumRow}>
 					<dt className={styles.sumLabel}>
 						Товары
@@ -209,25 +221,45 @@ export function OrderSummaryPanel({
 				) : null}
 
 				<div className={styles.sumRow}>
-					<dt className={styles.sumLabel}>Доставка</dt>
+					<dt className={styles.sumLabel}>
+						{delivery.cdek ? "Доставка СДЭК, предварительно" : "Доставка"}
+					</dt>
 					<dd className={styles.sumTextValue}>
-						{DELIVERY_OPTIONS[delivery.method].costShort}
+						{delivery.cdek
+							? offer?.price
+								? rubles(offer.price.amount)
+								: offer
+									? "уточняется"
+									: "—"
+							: DELIVERY_OPTIONS[delivery.method].costShort}
 					</dd>
 				</div>
 
+				{delivery.cdek && totalLabel !== "товары" && (
+					<div className={styles.sumRow}>
+						<dt className={styles.sumLabel}>Товары после скидок</dt>
+						<dd className={styles.sumValue}>{formatPrice(totals.total)}</dd>
+					</div>
+				)}
 				<div className={styles.sumTotal}>
-					<dt className={styles.sumTotalLabel}>К оплате</dt>
+					<dt className={styles.sumTotalLabel}>
+						{totalLabel === "к оплате"
+							? "К оплате"
+							: totalLabel === "товары"
+								? "Итого за товары"
+								: "Счёт, предварительно"}
+					</dt>
 					{/* key по самой сумме — единственный способ проиграть анимацию
 					    ЗАНОВО при каждом изменении итога: CSS-анимация запускается
 					    один раз на элемент, и без пересоздания узла второе изменение
 					    прошло бы молча. Во время пересчёта анимация выключена: пока
 					    сумма заведомо устаревшая, подсвечивать в ней нечего. */}
 					<dd
-						key={totals.total}
+						key={displayTotal}
 						className={`${styles.sumTotalValue} ${isStale ? styles.sumStale : ""}`}
 						data-changed={!isStale || undefined}
 					>
-						{formatPrice(totals.total)}
+						{delivery.cdek ? rubles(displayTotal) : formatPrice(displayTotal)}
 					</dd>
 				</div>
 			</dl>
@@ -244,8 +276,22 @@ export function OrderSummaryPanel({
 			{delivery.method !== "self_pickup" && (
 				<p className={styles.sumNote}>
 					<Truck size={13} aria-hidden />
-					{DELIVERY_OPTIONS[delivery.method].costNote} и выставит счёт отдельно
-					от этого заказа
+					{delivery.cdek ? (
+						<span>
+							{delivery.includeShippingInInvoice
+								? "Доставку включим в счёт."
+								: "Доставка оплачивается отдельно."}{" "}
+							Сумму подтвердит менеджер.{" "}
+							{offer?.price?.term &&
+								"После передачи в СДЭК — " + offer.price.term + "."}{" "}
+							{offer?.preparation && "Подготовка — " + offer.preparation + "."}
+						</span>
+					) : (
+						<span>
+							{DELIVERY_OPTIONS[delivery.method].costNote} и выставит счёт
+							отдельно от этого заказа
+						</span>
+					)}
 				</p>
 			)}
 

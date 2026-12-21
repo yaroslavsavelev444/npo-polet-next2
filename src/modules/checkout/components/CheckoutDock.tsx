@@ -3,10 +3,12 @@
 import { ArrowDown } from "lucide-react";
 import { type RefObject, useEffect, useState } from "react";
 import { formatPrice } from "@/modules/productCard";
+import { rubles } from "../../cdek/domain";
 import styles from "./Checkout.module.css";
 
 interface Props {
 	total: number;
+	totalLabel?: string;
 	/** Идёт пересчёт — сумма относится к прошлому составу заказа. */
 	isStale: boolean;
 	/** Панель итога. Пока она на экране, полоса не нужна. */
@@ -36,7 +38,13 @@ interface Props {
  * Полоса исчезает, когда панель итога и так видна: дублировать то, что перед
  * глазами, значит отнимать у экрана строку впустую.
  */
-export function CheckoutDock({ total, isStale, panelRef, onJump }: Props) {
+export function CheckoutDock({
+	total,
+	totalLabel = "к оплате",
+	isStale,
+	panelRef,
+	onJump,
+}: Props) {
 	const [panelVisible, setPanelVisible] = useState(false);
 
 	useEffect(() => {
@@ -61,11 +69,11 @@ export function CheckoutDock({ total, isStale, panelRef, onJump }: Props) {
 	return (
 		<div className={styles.dock}>
 			<p className={styles.dockMoney}>
-				<span className={styles.dockLabel}>к оплате</span>
+				<span className={styles.dockLabel}>{totalLabel}</span>
 				<span
 					className={`${styles.dockValue} ${isStale ? styles.sumStale : ""}`}
 				>
-					{formatPrice(total)}
+					{totalLabel === "к оплате" ? formatPrice(total) : rubles(total)}
 				</span>
 			</p>
 

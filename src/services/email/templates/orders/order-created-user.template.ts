@@ -9,6 +9,7 @@ export interface OrderCreatedUserEmailData {
 	orderNumber: string;
 	itemsCount: number;
 	total: number;
+	shipping?: string;
 	deliveryMethodLabel: string;
 	orderUrl: string;
 }
@@ -19,7 +20,12 @@ function render(data: OrderCreatedUserEmailData): RenderedEmail {
 		["Позиций", String(data.itemsCount)],
 		["Способ получения", data.deliveryMethodLabel],
 	];
-	rows.push(["Сумма заказа", formatRub(data.total), "accent"]);
+	if (data.shipping) rows.push(["Доставка", data.shipping]);
+	rows.push([
+		data.shipping ? "Товары после скидок" : "Сумма заказа",
+		formatRub(data.total),
+		"accent",
+	]);
 	return renderEmail({
 		subject: `Заказ №${data.orderNumber} принят`,
 		title: "Спасибо за заказ!",

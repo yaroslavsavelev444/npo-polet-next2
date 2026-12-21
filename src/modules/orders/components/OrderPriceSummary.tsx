@@ -1,5 +1,7 @@
 import { Receipt } from "lucide-react";
+import { rubles } from "@/modules/cdek/domain";
 import { formatPrice } from "@/modules/productCard";
+import { type PublicOrder, statusText } from "../../cdek/domain";
 import { PAYMENT_STATUS_LABELS } from "../lib/labels";
 import type { OrderDetailView } from "../types";
 import styles from "./Orders.module.css";
@@ -7,6 +9,7 @@ import styles from "./Orders.module.css";
 type PaymentStatus = OrderDetailView["payment"]["status"];
 
 interface OrderPriceSummaryProps {
+	cdek?: PublicOrder | null;
 	subtotal: number;
 	discount: number;
 	total: number;
@@ -51,6 +54,7 @@ const PAYMENT_STATUS_CLASS: Record<NonNullable<PaymentStatus>, string> = {
  * та же уступка не была показана дважды.
  */
 export function OrderPriceSummary({
+	cdek,
 	subtotal,
 	discount,
 	total,
@@ -95,16 +99,25 @@ export function OrderPriceSummary({
 					</div>
 				)}
 
-				{shippingCost > 0 && (
+				{cdek ? (
 					<div className={styles.sumRow}>
 						<dt className={styles.sumLabel}>Доставка</dt>
-						<dd className={styles.sumValue}>{formatPrice(shippingCost)}</dd>
+						<dd className="ym-hide-content">{statusText(cdek)}</dd>
 					</div>
+				) : (
+					shippingCost > 0 && (
+						<div className={styles.sumRow}>
+							<dt className={styles.sumLabel}>Доставка</dt>
+							<dd className={styles.sumValue}>{formatPrice(shippingCost)}</dd>
+						</div>
+					)
 				)}
 
 				<div className={styles.sumTotal}>
 					<dt className={styles.sumTotalLabel}>
-						Сумма заказа
+						{cdek?.invoice && cdek.confirmed == null
+							? "Товары после скидок"
+							: "Сумма заказа"}
 						{paymentStatus && (
 							<span
 								className={`${styles.status} ${PAYMENT_STATUS_CLASS[paymentStatus]}`}
@@ -113,7 +126,9 @@ export function OrderPriceSummary({
 							</span>
 						)}
 					</dt>
-					<dd className={styles.sumTotalValue}>{formatPrice(total)}</dd>
+					<dd className={styles.sumTotalValue}>
+						{cdek ? rubles(total) : formatPrice(total)}
+					</dd>
 				</div>
 			</dl>
 		</section>

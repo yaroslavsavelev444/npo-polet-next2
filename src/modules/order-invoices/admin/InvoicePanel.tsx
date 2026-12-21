@@ -326,7 +326,12 @@ export function InvoicePanel({
 					Для отправки нужен корректный email в заказе.
 				</p>
 			)}
-			{data && data.recipient && !data.canSend && (
+			{data?.shippingPending && (
+				<p className={styles.notice}>
+					Перед отправкой счёта подтвердите стоимость доставки СДЭК.
+				</p>
+			)}
+			{data && !data.shippingPending && data.recipient && !data.canSend && (
 				<p className={styles.notice}>
 					Для отправки подключите и проверьте корпоративную почту.{" "}
 					{data.canConfigure ? (

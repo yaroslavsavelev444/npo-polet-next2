@@ -5,6 +5,7 @@ import type {
 	FieldHook,
 } from "payload";
 import type { Order } from "../../../payload-types.ts";
+import { guardOrder } from "../../modules/cdek/orders.ts";
 import { workListFilter } from "../../modules/manager-work/server/list-filter.ts";
 import { orderAnalyticsEndpoint } from "../../modules/order-analytics/server/endpoint.ts";
 import { downloadOrderInvoice } from "../../modules/order-invoices/server/download.ts";
@@ -373,7 +374,7 @@ export const Orders: CollectionConfig = {
 	},
 
 	hooks: {
-		beforeChange: [generateOrderNumber, syncOrderContact],
+		beforeChange: [generateOrderNumber, syncOrderContact, guardOrder],
 		afterChange: [
 			/**
 			 * Возврат активации промокода при отмене заказа.
@@ -532,6 +533,13 @@ export const Orders: CollectionConfig = {
 	},
 
 	fields: [
+		{
+			name: "cdek",
+			label: "СДЭК",
+			type: "json",
+			admin: { hidden: true },
+			access: { update: () => false, create: () => false },
+		},
 		{
 			name: "orderOverview",
 			type: "ui",

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { choice } from "../../cdek/domain.ts";
 import type {
 	CheckoutCompanyInput,
 	CheckoutContactsFormValue,
@@ -26,6 +27,7 @@ const draftSchema = z.object({
 		saveRecipient: z.boolean(),
 	}),
 	delivery: z.object({
+		cdek: choice.optional(),
 		method: z.enum(["self_pickup", "pickup_point", "door_to_door"]),
 		address: z
 			.record(z.string(), z.unknown())
@@ -35,7 +37,7 @@ const draftSchema = z.object({
 		pickupPointId: optionalText,
 		notes: optionalText,
 		saveAddress: z.boolean(),
-		includeShippingInInvoice: z.boolean().default(false),
+		includeShippingInInvoice: z.boolean().optional(),
 	}),
 	company: z.object({
 		isCompany: z.boolean(),
@@ -88,11 +90,16 @@ export function getCheckoutDefaults(
 		delivery: {
 			method,
 			address: normalizeAddress(savedDelivery?.address),
+			// Для нового заказа используем адрес, а тариф выбираем по свежему расчёту.
+			cdek: savedDelivery?.cdek && {
+				city: savedDelivery.cdek.city,
+				point: savedDelivery.cdek.point,
+			},
 			transportCompanyId: savedDelivery?.transportCompanyId,
 			pickupPointId: savedDelivery?.pickupPointId,
 			notes: "",
 			saveAddress: Boolean(savedDelivery),
-			includeShippingInInvoice: false,
+			includeShippingInInvoice: method === "self_pickup" ? false : undefined,
 		},
 		company: { isCompany: false, saveCompany: false },
 		paymentMethod: getDefaultPaymentMethod(method),
@@ -148,7 +155,13 @@ export function writeCheckoutDraft(
 ) {
 	try {
 		const key = storageKey(userId);
-		if (draft) window.sessionStorage.setItem(key, JSON.stringify(draft));
+		if (draft)
+			window.sessionStorage.setItem(
+				key,
+				JSON.stringify(draft, (k, v) =>
+					k === "ticket" || k === "manual" ? undefined : v,
+				),
+			);
 		else window.sessionStorage.removeItem(key);
 	} catch {
 		// При недоступном sessionStorage форма продолжает работать в памяти.

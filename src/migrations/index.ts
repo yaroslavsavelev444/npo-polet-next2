@@ -1,3 +1,5 @@
+import * as productSku from "./20261221_120000_product_sku.ts";
+import * as cdek from "./20261215_120000_cdek.ts";
 import * as comingSoon from "./20261218_130000_coming_soon.ts";
 import * as vooltoorMotion from "./20261218_120000_vooltoor_motion.ts";
 import * as migration_20261210_120000_order_invoices from "./20261210_120000_order_invoices.ts";
@@ -263,6 +265,11 @@ export const migrations = [
 		name: "20261214_120000_order_documents",
 	},
 	{
+		up: cdek.up,
+		down: cdek.down,
+		name: "20261215_120000_cdek",
+	},
+	{
 		up: vooltoorMotion.up,
 		down: vooltoorMotion.down,
 		name: "20261218_120000_vooltoor_motion",
@@ -271,5 +278,10 @@ export const migrations = [
 		up: comingSoon.up,
 		down: comingSoon.down,
 		name: "20261218_130000_coming_soon",
+	},
+	{
+		up: productSku.up,
+		down: productSku.down,
+		name: "20261221_120000_product_sku",
 	},
 ];
