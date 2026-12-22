@@ -6,7 +6,11 @@ import {
 	points,
 	suggestions,
 } from "../../src/modules/cdek/calculator.ts";
-import { type Config, Outage } from "../../src/modules/cdek/domain.ts";
+import {
+	type Config,
+	customerAmount,
+	Outage,
+} from "../../src/modules/cdek/domain.ts";
 import {
 	bounded,
 	type Cache,
@@ -266,6 +270,99 @@ test("забор от двери, курьер, неизвестная валю�
 			code: 1,
 			address: "Бумажная, 1",
 		});
+	}
+});
+
+const insurance = {
+	code: "INSURANCE",
+	sum: 22.5,
+	total_sum: 27.45,
+	vat_sum: 4.95,
+	discount_sum: 0,
+};
+
+async function insuredQuote(
+	code: 136 | 137,
+	overrides: Record<string, unknown> = {},
+) {
+	const pickup = code === 136;
+	const { api } = calculator(pickup ? 4 : 3);
+	api.calculate = async (path, body) => {
+		if (path === "/calculator/tarifflist")
+			return {
+				tariff_codes: [{ tariff_code: code, delivery_mode: pickup ? 4 : 3 }],
+			};
+		assert.equal(Reflect.get(body, "tariff_code"), code);
+		assert.deepEqual(Reflect.get(body, "services"), [
+			{ code: "INSURANCE", parameter: "3000" },
+		]);
+		return {
+			currency: "RUB",
+			delivery_sum: pickup ? 395 : 655,
+			total_sum: pickup ? 509.35 : 826.55,
+			period_min: 1,
+			period_max: pickup ? 1 : 2,
+			calendar_min: 1,
+			calendar_max: pickup ? 1 : 2,
+			services: [insurance],
+			...overrides,
+		};
+	};
+	return calculate(
+		api,
+		{
+			...c,
+			manual: true,
+			tariffs: [
+				{
+					code,
+					name: "Посылка",
+					method: pickup ? "pickup_point" : "door_to_door",
+					services: [{ code: "INSURANCE", parameter: "3000" }],
+				},
+			],
+		},
+		{ city: 1, point: pickup ? "P1" : undefined },
+		packing,
+		31000,
+	);
+}
+
+test("ответы СДЭК 136 и 137 с НДС: сверяем в копейках, в счёт округляем только итог", async () => {
+	for (const [code, delivery, amount, invoice] of [
+		[136, 481.9, 509.35, 600],
+		[137, 799.1, 826.55, 900],
+	] as const) {
+		const result = await insuredQuote(code);
+		assert.equal(result.reason, "");
+		const [price] = result.prices;
+		assert.equal(price.delivery, delivery);
+		assert.deepEqual(price.services, [{ code: "INSURANCE", sum: 27.45 }]);
+		assert.equal(price.amount, amount);
+		assert.equal(customerAmount(price.amount, false), amount);
+		assert.equal(customerAmount(price.amount, true), invoice);
+	}
+});
+
+test("при противоречии в суммах, НДС или составе услуг нужна ручная сверка", async () => {
+	for (const change of [
+		{ total_sum: 509.36 },
+		{ total_sum: 417.5 },
+		{ services: [] },
+		{ services: [{ ...insurance, code: "OTHER" }] },
+		{ services: [{ code: "INSURANCE", sum: 22.5 }] },
+		{ services: [{ ...insurance, total_sum: 27.46 }] },
+		{ services: [{ ...insurance, vat_sum: 4.94 }] },
+		{ services: [{ ...insurance, vat_rate: 20 }] },
+		{ services: [{ ...insurance, discount_sum: 1 }] },
+		{
+			services: [{ ...insurance, vat_sum: 4.96, total_sum: 27.46 }],
+			total_sum: 509.36,
+		},
+	]) {
+		const result = await insuredQuote(136, change);
+		assert.deepEqual(result.prices, []);
+		assert.equal(result.reason, "Состав цены не подтверждён");
 	}
 });
 

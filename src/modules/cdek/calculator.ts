@@ -136,6 +136,14 @@ export async function points(
 		}));
 }
 const days = z.number().int().nonnegative().max(1000).nullish();
+const service = z.object({
+	code: z.string().min(1),
+	sum: money,
+	total_sum: money.nullish(),
+	vat_sum: money.nullish(),
+	vat_rate: z.number().nonnegative().nullish(),
+	discount_sum: money.nullish(),
+});
 const detail = z.object({
 	currency: z.literal("RUB"),
 	delivery_sum: money,
@@ -144,8 +152,46 @@ const detail = z.object({
 	period_max: days,
 	calendar_min: days,
 	calendar_max: days,
-	services: z.array(z.object({ code: z.string(), sum: money })).nullish(),
+	services: z.array(service).nullish(),
 });
+
+const kopecks = (rubles: number) => Math.round(rubles * 100);
+// В ответах по договору ставка для перевозки отдельно не передаётся.
+// Проверяем вариант 22% только при подтверждении ставки суммами услуги.
+const vatPercent = 22;
+const vat = (base: number) => Math.round((base * vatPercent) / 100);
+
+function reconcile(v: z.infer<typeof detail>) {
+	const services: Price["services"] = [];
+	let serviceTotal = 0;
+	let confirmedVat = false;
+	for (const fee of v.services ?? []) {
+		const base = kopecks(fee.sum);
+		const tax = kopecks(fee.vat_sum ?? 0);
+		const gross = kopecks(fee.total_sum ?? fee.sum);
+		// Для ненулевой скидки пока нет проверенного способа сверки.
+		if (fee.discount_sum || gross !== base + tax) return null;
+		if (tax || fee.vat_rate) {
+			if (
+				fee.total_sum == null ||
+				fee.vat_sum == null ||
+				(fee.vat_rate != null &&
+					fee.vat_rate !== vatPercent &&
+					fee.vat_rate !== vatPercent / 100) ||
+				tax !== vat(base)
+			)
+				return null;
+			if (tax > 0) confirmedVat = true;
+		}
+		serviceTotal += gross;
+		services.push({ code: fee.code, sum: gross / 100 });
+	}
+	const base = kopecks(v.delivery_sum);
+	const delivery = base + (confirmedVat ? vat(base) : 0);
+	if (delivery + serviceTotal !== kopecks(v.total_sum)) return null;
+	return { delivery: delivery / 100, services };
+}
+
 const list = z.object({
 	tariff_codes: z.array(
 		z.object({
@@ -280,12 +326,12 @@ export async function calculate(
 					continue;
 				}
 				const v = result.data;
-				const fees = v.services ?? [];
+				const breakdown = reconcile(v);
 				if (
-					services?.some((s) => !fees.some((f) => f.code === s.code)) ||
-					Math.round(v.delivery_sum * 100) +
-						fees.reduce((sum, f) => sum + Math.round(f.sum * 100), 0) !==
-						Math.round(v.total_sum * 100)
+					!breakdown ||
+					services?.some(
+						(s) => !breakdown.services.some((f) => f.code === s.code),
+					)
 				) {
 					unknown = true;
 					continue;
@@ -300,8 +346,7 @@ export async function calculate(
 					code: t.code,
 					name: t.name,
 					amount: v.total_sum,
-					delivery: v.delivery_sum,
-					services: fees,
+					...breakdown,
 					term,
 				});
 			} catch (e) {
