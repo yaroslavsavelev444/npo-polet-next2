@@ -1,7 +1,9 @@
 import { Headset } from "lucide-react";
 import type { ReactNode } from "react";
-import { rubles } from "@/modules/cdek/domain";
-import { formatPrice } from "@/modules/productCard";
+import {
+	formatOrderAmount,
+	orderTotalLabel,
+} from "@/modules/orders/lib/order-amount";
 import catalog from "@/modules/productCatalog/components/Catalog.module.css";
 import { PageContainer } from "@/shared/components/PageContainer";
 import { formatOrderDateTime } from "../../lib/format-date";
@@ -112,14 +114,10 @@ export function OrderPageHero({ order, breadcrumbs }: Props) {
 
 					<p className={styles.heroTotal}>
 						<span className={catalog.micro}>
-							{order.cdek?.invoice && order.cdek.confirmed == null
-								? "только товары"
-								: "сумма заказа"}
+							{orderTotalLabel(order.status, order.payment.status, order.cdek)}
 						</span>
 						<span className={styles.heroTotalValue}>
-							{order.cdek
-								? rubles(order.pricing.total)
-								: formatPrice(order.pricing.total)}
+							{formatOrderAmount(order.pricing.total)}
 						</span>
 					</p>
 

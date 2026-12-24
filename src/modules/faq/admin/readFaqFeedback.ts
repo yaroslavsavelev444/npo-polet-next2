@@ -2,10 +2,7 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
-import {
-	isStaffRole,
-	STAFF_COLLECTION,
-} from "@/payload/access/isAdminOrSuperAdmin";
+import { isSuperAdminUser } from "@/payload/access/isSuperAdmin";
 import { readFaqFeedback } from "@/payload/services/faq-feedback.db";
 import { getPayloadInstance } from "@/payload/services/getPayload";
 import { faqQuestionKey } from "../lib/feedback";
@@ -19,7 +16,6 @@ export async function readFaqFeedbackAction(input: unknown) {
 	if (!result.success) return null;
 	const payload = await getPayloadInstance();
 	const { user } = await payload.auth({ headers: await headers() });
-	if (user?.collection !== STAFF_COLLECTION || !isStaffRole(user.role))
-		return null;
+	if (!isSuperAdminUser(user)) return null;
 	return readFaqFeedback(payload, result.data, result.data.page);
 }

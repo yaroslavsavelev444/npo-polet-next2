@@ -1,5 +1,6 @@
 import type { Access, CollectionConfig, Where } from "payload";
 import { SUPPORT_TOPICS } from "../../modules/support-chat/lib/constants.ts";
+import { isManager } from "../access/isAdmin.ts";
 import { isAdminOrSuperAdmin } from "../access/isAdminOrSuperAdmin.ts";
 import { isStaffUser } from "../access/ownership.ts";
 
@@ -8,6 +9,18 @@ const readSharedOrOwn: Access = ({ req }) => {
 	if (!isStaffUser(req.user)) return false;
 	const where: Where = {
 		or: [{ scope: { equals: "shared" } }, { owner: { equals: req.user?.id } }],
+	};
+	return where;
+};
+
+const editOwn: Access = ({ req }) => {
+	if (!isStaffUser(req.user)) return false;
+	if (req.user?.role === "superadmin") return true;
+	const where: Where = {
+		and: [
+			{ scope: { equals: "personal" } },
+			{ owner: { equals: req.user?.id } },
+		],
 	};
 	return where;
 };
@@ -43,8 +56,16 @@ export const SupportCannedResponses: CollectionConfig = {
 	access: {
 		read: readSharedOrOwn,
 		create: isAdminOrSuperAdmin,
-		update: isAdminOrSuperAdmin,
-		delete: isAdminOrSuperAdmin,
+		update: editOwn,
+		delete: editOwn,
+	},
+	hooks: {
+		beforeValidate: [
+			({ data, req }) => {
+				if (!data || !isManager(req.user)) return data;
+				return { ...data, scope: "personal", owner: req.user?.id };
+			},
+		],
 	},
 
 	fields: [
@@ -83,6 +104,11 @@ export const SupportCannedResponses: CollectionConfig = {
 		},
 		{
 			name: "attachments",
+			access: {
+				read: ({ req }) => !isManager(req.user),
+				create: ({ req }) => !isManager(req.user),
+				update: ({ req }) => !isManager(req.user),
+			},
 			type: "relationship",
 			relationTo: "media",
 			hasMany: true,
@@ -123,6 +149,7 @@ export const SupportCannedResponses: CollectionConfig = {
 		},
 		{
 			name: "scope",
+			access: { read: ({ req }) => !isManager(req.user) },
 			type: "select",
 			required: true,
 			defaultValue: "shared",
@@ -135,6 +162,7 @@ export const SupportCannedResponses: CollectionConfig = {
 		},
 		{
 			name: "owner",
+			access: { read: ({ req }) => !isManager(req.user) },
 			type: "relationship",
 			relationTo: "admins",
 			label: "Владелец",
@@ -159,6 +187,10 @@ export const SupportCannedResponses: CollectionConfig = {
 		},
 		{
 			name: "usageCount",
+			access: {
+				create: ({ req }) => !isManager(req.user),
+				update: ({ req }) => !isManager(req.user),
+			},
 			type: "number",
 			defaultValue: 0,
 			label: "Использована раз",
@@ -166,6 +198,10 @@ export const SupportCannedResponses: CollectionConfig = {
 		},
 		{
 			name: "suggestedCount",
+			access: {
+				create: ({ req }) => !isManager(req.user),
+				update: ({ req }) => !isManager(req.user),
+			},
 			type: "number",
 			defaultValue: 0,
 			label: "Подсказана раз",
@@ -178,6 +214,10 @@ export const SupportCannedResponses: CollectionConfig = {
 		},
 		{
 			name: "lastUsedAt",
+			access: {
+				create: ({ req }) => !isManager(req.user),
+				update: ({ req }) => !isManager(req.user),
+			},
 			type: "date",
 			label: "Последнее использование",
 			admin: { position: "sidebar", readOnly: true },

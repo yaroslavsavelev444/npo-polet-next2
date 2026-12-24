@@ -209,6 +209,7 @@ export function toCustomerConversationDTO(
 
 export function toStaffConversationDTO(
 	record: ConversationRecord,
+	role?: "admin" | "superadmin",
 ): StaffConversationDTO {
 	return {
 		...toCustomerConversationDTO(record),
@@ -218,7 +219,11 @@ export function toStaffConversationDTO(
 		snoozedUntil: record.snoozedUntil,
 		awaitingReplySince: record.awaitingReplySince,
 		firstResponseAt: record.firstResponseAt,
-		customer: record.customer,
+		// Общая рассылка персоналу не содержит адресов покупателей.
+		customer:
+			record.customer && role !== "superadmin"
+				? { id: record.customer.id, name: record.customer.name, email: "" }
+				: record.customer,
 		lastMessagePreview: record.lastMessagePreview,
 		lastMessageAuthorType: record.lastMessageAuthorType,
 	};

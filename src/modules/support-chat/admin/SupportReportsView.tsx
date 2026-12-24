@@ -19,6 +19,8 @@ export async function SupportReportsView({
 		redirect("/admin/login?redirect=%2Fadmin%2Fsupport%2Freports");
 	}
 
+	if (req.user.role !== "superadmin") redirect("/admin/support");
+
 	return (
 		<DefaultTemplate
 			i18n={req.i18n}

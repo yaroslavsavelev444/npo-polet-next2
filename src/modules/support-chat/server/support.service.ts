@@ -773,7 +773,7 @@ export async function listForStaff(
 		before: input.before,
 		limit: input.limit,
 	});
-	return records.map(toStaffConversationDTO);
+	return records.map((record) => toStaffConversationDTO(record, actor.role));
 }
 
 export async function getForStaff(
@@ -791,7 +791,7 @@ export async function getForStaff(
 		"staff",
 	);
 	return {
-		conversation: toStaffConversationDTO(record),
+		conversation: toStaffConversationDTO(record, actor.role),
 		messages: await toMessageDTOs(db, page.rows, "staff"),
 		hasMore: page.hasMore,
 	};
@@ -917,7 +917,7 @@ export async function claimForStaff(
 		{ adminId: actor.adminId, name: actor.name },
 		{ onlyIfUnassigned: true, announcement: SYSTEM_TEXT.assigned(actor.name) },
 	);
-	if (record) return toStaffConversationDTO(record);
+	if (record) return toStaffConversationDTO(record, actor.role);
 
 	const current = (await getConversation(
 		db,
@@ -927,7 +927,7 @@ export async function claimForStaff(
 		throw new SupportError("conflict", "Диалог закрыт");
 	}
 	if (current.assigneeId === actor.adminId)
-		return toStaffConversationDTO(current);
+		return toStaffConversationDTO(current, actor.role);
 	throw new SupportError(
 		"conflict",
 		`Диалог уже взял менеджер ${current.assignee?.name ?? ""}`.trim(),
@@ -960,7 +960,7 @@ export async function transferForStaff(
 	);
 	if (!record)
 		throw new SupportError("conflict", "Закрытый диалог передать нельзя");
-	return toStaffConversationDTO(record);
+	return toStaffConversationDTO(record, actor.role);
 }
 
 export async function resolveForStaff(
@@ -991,7 +991,7 @@ export async function resolveForStaff(
 	)) as ConversationRecord;
 	await emitMessage(deps, row, record);
 	emitConversation(deps, record, { customer: true, staff: true });
-	return toStaffConversationDTO(record);
+	return toStaffConversationDTO(record, actor.role);
 }
 
 export async function reopenForStaff(
@@ -1009,7 +1009,7 @@ export async function reopenForStaff(
 		conversationId,
 	)) as ConversationRecord;
 	emitConversation(deps, record, { customer: true, staff: true });
-	return toStaffConversationDTO(record);
+	return toStaffConversationDTO(record, actor.role);
 }
 
 export async function snoozeForStaff(
@@ -1030,7 +1030,7 @@ export async function snoozeForStaff(
 		input.conversationId,
 	)) as ConversationRecord;
 	emitConversation(deps, record, { customer: false, staff: true });
-	return toStaffConversationDTO(record);
+	return toStaffConversationDTO(record, actor.role);
 }
 
 export async function setTagsForStaff(
@@ -1048,7 +1048,7 @@ export async function setTagsForStaff(
 		input.conversationId,
 	)) as ConversationRecord;
 	emitConversation(deps, record, { customer: false, staff: true });
-	return toStaffConversationDTO(record);
+	return toStaffConversationDTO(record, actor.role);
 }
 
 /** Подсказки заготовок к тексту (обычно — к последнему сообщению покупателя). */
@@ -1306,7 +1306,7 @@ export async function customerContextForStaff(
 		actor,
 		conversationId,
 	);
-	return getCustomerContext(deps.payload, record);
+	return getCustomerContext(deps.payload, record, actor.role);
 }
 
 // ─── Срок ответа: переназначение и эскалация ────────────────────────────────

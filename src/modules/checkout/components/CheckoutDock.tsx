@@ -2,8 +2,7 @@
 
 import { ArrowDown } from "lucide-react";
 import { type RefObject, useEffect, useState } from "react";
-import { formatPrice } from "@/modules/productCard";
-import { rubles } from "../../cdek/domain";
+import { formatOrderAmount } from "@/modules/orders/lib/order-amount";
 import styles from "./Checkout.module.css";
 
 interface Props {
@@ -73,7 +72,7 @@ export function CheckoutDock({
 				<span
 					className={`${styles.dockValue} ${isStale ? styles.sumStale : ""}`}
 				>
-					{totalLabel === "к оплате" ? formatPrice(total) : rubles(total)}
+					{formatOrderAmount(total)}
 				</span>
 			</p>
 

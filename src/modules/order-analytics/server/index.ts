@@ -113,6 +113,7 @@ async function buildMeta(db: Executor): Promise<MetaDTO> {
 export async function buildSection(
 	db: Executor,
 	input: AnalyticsQuery,
+	includeCustomerNames = false,
 ): Promise<AnalyticsResponse> {
 	if (input.section === "meta") return buildMeta(db);
 	const period = await resolvePeriodInfo(db, input);
@@ -126,7 +127,7 @@ export async function buildSection(
 		case "geo":
 			return buildGeo(db, input.filters, period);
 		case "customers":
-			return buildCustomers(db, input.filters, period);
+			return buildCustomers(db, input.filters, period, includeCustomerNames);
 		case "funnel":
 			return buildFunnel(db, input.filters, period);
 	}
@@ -152,6 +153,7 @@ interface ConfigurableTransaction {
 export function buildAnalyticsSection(
 	payload: Payload,
 	input: AnalyticsQuery,
+	includeCustomerNames = false,
 ): Promise<AnalyticsResponse> {
 	const drizzle = payload.db.drizzle as unknown as ConfigurableTransaction;
 	return drizzle.transaction(
@@ -159,7 +161,7 @@ export function buildAnalyticsSection(
 			await tx.execute(
 				sql.raw(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT}'`),
 			);
-			return buildSection(tx, input);
+			return buildSection(tx, input, includeCustomerNames);
 		},
 		{ isolationLevel: "repeatable read", accessMode: "read only" },
 	);

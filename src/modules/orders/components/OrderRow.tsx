@@ -2,8 +2,10 @@
 
 import { AlertCircle, ChevronDown, RotateCcw } from "lucide-react";
 import type { CSSProperties } from "react";
-import { rubles } from "@/modules/cdek/domain";
-import { formatPrice } from "@/modules/productCard";
+import {
+	formatOrderAmount,
+	orderTotalLabel,
+} from "@/modules/orders/lib/order-amount";
 import { statusText } from "../../cdek/domain";
 import { formatOrderDate } from "../lib/format-date";
 import { DELIVERY_METHOD_LABELS } from "../lib/labels";
@@ -180,13 +182,11 @@ export function OrderRow({
 				</span>
 
 				<span className={styles.headMoney}>
-					<span className={styles.total}>
-						{order.cdek ? rubles(order.total) : formatPrice(order.total)}
+					<span className={styles.total}>{formatOrderAmount(order.total)}</span>
+					<span className={styles.totalNote}>
+						{orderTotalLabel(order.status, order.paymentStatus, order.cdek)}
 					</span>
 					<span className={styles.totalNote}>
-						{order.cdek?.invoice && order.cdek.confirmed == null
-							? "Товары · "
-							: ""}
 						{order.itemsCount} {pluralizeItems(order.itemsCount)} ·{" "}
 						{order.totalItems} шт.
 					</span>

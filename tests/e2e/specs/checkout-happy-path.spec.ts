@@ -35,10 +35,11 @@ test("самовывоз: заказ оформляется и открывае�
 }) => {
 	await openCheckout(page);
 	await fillRecipient(page);
+	const shipping = page.getByRole("checkbox", {
+		name: "Включать стоимость доставки в счёт",
+	});
+	await expect(shipping).toHaveCount(0);
 	await page.getByRole("radio", { name: /E2E Пункт самовывоза/ }).click();
-	await expect(
-		page.getByRole("checkbox", { name: "Включать стоимость доставки в счёт" }),
-	).not.toBeChecked();
 
 	// Наличными при самовывозе — способ оплаты по умолчанию.
 	await expect(page.locator(FIELD.payment)).toContainText(
@@ -76,6 +77,26 @@ test("самовывоз: заказ оформляется и открывае�
 	expect(order.contact.customerPhone).toBe("+79991234567");
 	expect(order.contact.preferred).toBe("customer");
 	expect(order.contact.phone).toBe("+79991234567");
+});
+
+test("после переключения с курьера на самовывоз доставка не включается в счёт", async ({
+	page,
+}) => {
+	await openCheckout(page);
+	await fillRecipient(page);
+	await deliveryMethodButton(page, "Курьер до двери").click();
+	const shipping = page.getByRole("checkbox", {
+		name: "Включать стоимость доставки в счёт",
+	});
+	await shipping.check();
+	await deliveryMethodButton(page, "Самовывоз").click();
+	await expect(shipping).toHaveCount(0);
+	await page.getByRole("radio", { name: /E2E Пункт самовывоза/ }).click();
+	await submitButton(page).click();
+	await expect(page).toHaveURL(/\/orders\/ORD-/, { timeout: 30_000 });
+	const order = readOrder(page.url().split("/").pop() as string);
+	expect(order.delivery.method).toBe("self_pickup");
+	expect(order.delivery.includeShippingInInvoice).toBe(false);
 });
 
 test("отдельный получатель: заказ хранит оба номера и выбор заказчика", async ({

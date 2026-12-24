@@ -1,6 +1,8 @@
 import { Receipt } from "lucide-react";
-import { rubles } from "@/modules/cdek/domain";
-import { formatPrice } from "@/modules/productCard";
+import {
+	formatOrderAmount,
+	orderTotalLabel,
+} from "@/modules/orders/lib/order-amount";
 import { type PublicOrder, statusText } from "../../cdek/domain";
 import { PAYMENT_STATUS_LABELS } from "../lib/labels";
 import type { OrderDetailView } from "../types";
@@ -9,6 +11,7 @@ import styles from "./Orders.module.css";
 type PaymentStatus = OrderDetailView["payment"]["status"];
 
 interface OrderPriceSummaryProps {
+	status: OrderDetailView["status"];
 	cdek?: PublicOrder | null;
 	subtotal: number;
 	discount: number;
@@ -22,7 +25,7 @@ interface OrderPriceSummaryProps {
 	 */
 	promo?: { code: string; amount: number } | null;
 	/** Статус оплаты — подпись рядом с итогом. */
-	paymentStatus?: PaymentStatus;
+	paymentStatus: PaymentStatus;
 }
 
 const PAYMENT_STATUS_CLASS: Record<NonNullable<PaymentStatus>, string> = {
@@ -54,6 +57,7 @@ const PAYMENT_STATUS_CLASS: Record<NonNullable<PaymentStatus>, string> = {
  * та же уступка не была показана дважды.
  */
 export function OrderPriceSummary({
+	status,
 	cdek,
 	subtotal,
 	discount,
@@ -80,13 +84,15 @@ export function OrderPriceSummary({
 			<dl className={styles.sum}>
 				<div className={styles.sumRow}>
 					<dt className={styles.sumLabel}>Товары</dt>
-					<dd className={styles.sumValue}>{formatPrice(subtotal)}</dd>
+					<dd className={styles.sumValue}>{formatOrderAmount(subtotal)}</dd>
 				</div>
 
 				{otherDiscount > 0 && (
 					<div className={`${styles.sumRow} ${styles.sumDiscount}`}>
 						<dt className={styles.sumLabel}>Скидка</dt>
-						<dd className={styles.sumValue}>−{formatPrice(otherDiscount)}</dd>
+						<dd className={styles.sumValue}>
+							−{formatOrderAmount(otherDiscount)}
+						</dd>
 					</div>
 				)}
 
@@ -95,7 +101,9 @@ export function OrderPriceSummary({
 						<dt className={styles.sumLabel}>
 							Промокод <span className={styles.sumCode}>{promo.code}</span>
 						</dt>
-						<dd className={styles.sumValue}>−{formatPrice(promoAmount)}</dd>
+						<dd className={styles.sumValue}>
+							−{formatOrderAmount(promoAmount)}
+						</dd>
 					</div>
 				)}
 
@@ -108,16 +116,16 @@ export function OrderPriceSummary({
 					shippingCost > 0 && (
 						<div className={styles.sumRow}>
 							<dt className={styles.sumLabel}>Доставка</dt>
-							<dd className={styles.sumValue}>{formatPrice(shippingCost)}</dd>
+							<dd className={styles.sumValue}>
+								{formatOrderAmount(shippingCost)}
+							</dd>
 						</div>
 					)
 				)}
 
 				<div className={styles.sumTotal}>
 					<dt className={styles.sumTotalLabel}>
-						{cdek?.invoice && cdek.confirmed == null
-							? "Товары после скидок"
-							: "Сумма заказа"}
+						{orderTotalLabel(status, paymentStatus, cdek)}
 						{paymentStatus && (
 							<span
 								className={`${styles.status} ${PAYMENT_STATUS_CLASS[paymentStatus]}`}
@@ -126,9 +134,7 @@ export function OrderPriceSummary({
 							</span>
 						)}
 					</dt>
-					<dd className={styles.sumTotalValue}>
-						{cdek ? rubles(total) : formatPrice(total)}
-					</dd>
+					<dd className={styles.sumTotalValue}>{formatOrderAmount(total)}</dd>
 				</div>
 			</dl>
 		</section>

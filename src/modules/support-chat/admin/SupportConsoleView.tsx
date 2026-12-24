@@ -46,6 +46,7 @@ export async function SupportConsoleView({
 			visibleEntities={visibleEntities}
 		>
 			<SupportConsole
+				canViewReports={user.role === "superadmin"}
 				me={{ adminId: Number(admin.id), name }}
 				socketUrl={env.SUPPORT_GATEWAY_PUBLIC_URL ?? null}
 				siteUrl={env.NEXT_PUBLIC_APP_URL ?? ""}

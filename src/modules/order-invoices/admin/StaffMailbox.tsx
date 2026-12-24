@@ -16,7 +16,7 @@ type Mailbox = Extract<
 	{ ok: true }
 >["value"];
 
-function MailboxForm({ id }: { id: number }) {
+function MailboxForm({ id, readOnly }: { id: number; readOnly: boolean }) {
 	const [data, setData] = useState<Mailbox>(null);
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
@@ -102,6 +102,18 @@ function MailboxForm({ id }: { id: number }) {
 					? "Подключение успешно проверено"
 					: "Проверка обнаружила ошибку";
 
+	if (readOnly)
+		return (
+			<section className={styles.section}>
+				<h2>Корпоративная почта</h2>
+				<p>
+					{pending
+						? "Проверяем подключение…"
+						: (feedback?.message ??
+							[data?.email, state].filter(Boolean).join(" · "))}
+				</p>
+			</section>
+		);
 	return (
 		<section className={styles.section} aria-labelledby="staff-mail-heading">
 			<h2 id="staff-mail-heading">Корпоративная почта</h2>
@@ -238,8 +250,12 @@ export function StaffMailbox() {
 	const { id } = useDocumentInfo();
 	const adminId = Number(id);
 	return user?.collection === "admins" &&
-		user.role === "superadmin" &&
+		(user.role === "superadmin" || user.id === adminId) &&
 		adminId > 0 ? (
-		<MailboxForm key={adminId} id={adminId} />
+		<MailboxForm
+			readOnly={user.role !== "superadmin"}
+			key={adminId}
+			id={adminId}
+		/>
 	) : null;
 }

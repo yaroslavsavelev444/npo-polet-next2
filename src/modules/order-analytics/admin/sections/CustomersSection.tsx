@@ -352,12 +352,12 @@ function Customers({
 				/>
 			</Card>
 
-			<Card
-				title="Лучшие клиенты"
-				hint="По выручке за период, первые 20."
-				span={8}
-			>
-				{data.topCustomers.length ? (
+			{data.topCustomers.length > 0 && (
+				<Card
+					title="Лучшие клиенты"
+					hint="По выручке за период, первые 20."
+					span={8}
+				>
 					<div className={styles.tableWrapTall}>
 						<table className={styles.table}>
 							<thead>
@@ -391,10 +391,8 @@ function Customers({
 							</tbody>
 						</table>
 					</div>
-				) : (
-					<p className={styles.empty}>Нет данных за период</p>
-				)}
-			</Card>
+				</Card>
+			)}
 		</div>
 	);
 }

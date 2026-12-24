@@ -1,4 +1,5 @@
 .navigation {
+	align-self: stretch;
 	border-bottom: 1px solid var(--theme-elevation-150);
 	margin-bottom: 16px;
 	padding-bottom: 12px;

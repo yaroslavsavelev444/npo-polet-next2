@@ -20,6 +20,7 @@ import {
 	notifyOrderCancelled,
 	notifyOrderStatusChanged,
 } from "../../services/notifications/notifyOrderStatusChanged.ts";
+import { isManager } from "../access/isAdmin.ts";
 import {
 	isAdminOrSuperAdmin,
 	isStaffRole,
@@ -472,7 +473,13 @@ export const Orders: CollectionConfig = {
 				// реальным получателям.
 				if (req.context?.isMigration) return doc;
 
-				const userId = getOrderUserId(doc);
+				// Payload применяет права чтения полей до afterChange. В ответе
+				// менеджеру связи user нет, для уведомлений берём её из исходного заказа.
+				const notificationOrder =
+					operation === "update" && isManager(req.user)
+						? { ...doc, user: previousDoc.user }
+						: doc;
+				const userId = getOrderUserId(notificationOrder);
 
 				if (operation === "create") {
 					if (req.context?.checkoutTransaction) return doc;
@@ -497,7 +504,7 @@ export const Orders: CollectionConfig = {
 					// из cancelOrderForUser с флагом в req.context).
 					const initiatedBy: "customer" | "admin" =
 						req.context?.initiatedByCustomer === true ? "customer" : "admin";
-					void notifyOrderCancelled(doc, initiatedBy);
+					void notifyOrderCancelled(notificationOrder, initiatedBy);
 					if (userId) {
 						void notify(req.payload, userId, "order_cancelled", {
 							orderNumber: doc.orderNumber,
@@ -507,7 +514,7 @@ export const Orders: CollectionConfig = {
 					return doc;
 				}
 
-				void notifyOrderStatusChanged(doc);
+				void notifyOrderStatusChanged(notificationOrder);
 				if (userId) {
 					void notify(req.payload, userId, "order_status_changed", {
 						orderNumber: doc.orderNumber,
@@ -525,7 +532,7 @@ export const Orders: CollectionConfig = {
 				// сохранение заказа, ни тем более его ронять — ровно как письма и
 				// уведомления выше.
 				if (doc.status === OrderStatus.DELIVERED) {
-					void inviteToReviewDeliveredOrder(req.payload, doc);
+					void inviteToReviewDeliveredOrder(req.payload, notificationOrder);
 				}
 				return doc;
 			},

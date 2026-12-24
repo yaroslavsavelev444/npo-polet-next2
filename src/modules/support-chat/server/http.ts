@@ -138,6 +138,16 @@ export async function requireStaff(request: Request): Promise<StaffActor> {
 	return actor;
 }
 
+export async function requireSupportSupervisor(request: Request) {
+	const actor = await requireStaff(request);
+	if (actor.role !== "superadmin")
+		throw new SupportError(
+			"forbidden",
+			"Недостаточно прав для просмотра отчётов",
+		);
+	return actor;
+}
+
 /** Зависимости сервиса для процесса Next: события уходят через Redis. */
 export async function supportDeps(): Promise<SupportDeps> {
 	return {

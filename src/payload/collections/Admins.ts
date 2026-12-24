@@ -3,6 +3,7 @@
 import type { CollectionConfig } from "payload";
 import { SUPPORT_TOPICS } from "../../modules/support-chat/lib/constants.ts";
 import { renderAdminReset } from "../../services/email/templates/auth/payload-reset.template.ts";
+import { isSuperAdminUser } from "../access/isSuperAdmin.ts";
 
 export const Admins: CollectionConfig = {
 	slug: "admins",
@@ -45,8 +46,10 @@ export const Admins: CollectionConfig = {
 	},
 
 	access: {
-		// Читать/видеть список админов могут только сами админы
-		read: ({ req }) => req.user?.collection === "admins",
+		read: ({ req }) => {
+			if (req.user?.collection !== "admins") return false;
+			return req.user.role === "superadmin" || { id: { equals: req.user.id } };
+		},
 		// Создавать нового админа может ТОЛЬКО superadmin. Публичная регистрация невозможна в принципе.
 		create: ({ req }) =>
 			req.user?.collection === "admins" && req.user?.role === "superadmin",
@@ -96,6 +99,10 @@ export const Admins: CollectionConfig = {
 				},
 				{
 					name: "avatar",
+					access: {
+						read: ({ req }) => isSuperAdminUser(req.user),
+						update: ({ req }) => isSuperAdminUser(req.user),
+					},
 					type: "upload",
 					relationTo: "media",
 					label: "Фото для покупателей",

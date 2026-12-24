@@ -65,16 +65,22 @@ export const ADDRESS_ERROR_FIELDS = [
 	"postalCode",
 ] as const;
 
-export const deliverySchema = z.object({
-	cdek: submission.optional(),
-	method: z.enum(["door_to_door", "pickup_point", "self_pickup"]),
-	address: addressSchema.optional(),
-	transportCompanyId: z.string().optional(),
-	pickupPointId: z.string().optional(),
-	notes: z.string().max(1000).optional(),
-	saveAddress: z.boolean(),
-	includeShippingInInvoice: z.boolean().default(false),
-});
+export const deliverySchema = z
+	.object({
+		cdek: submission.optional(),
+		method: z.enum(["door_to_door", "pickup_point", "self_pickup"]),
+		address: addressSchema.optional(),
+		transportCompanyId: z.string().optional(),
+		pickupPointId: z.string().optional(),
+		notes: z.string().max(1000).optional(),
+		saveAddress: z.boolean(),
+		includeShippingInInvoice: z.boolean().default(false),
+	})
+	.transform((delivery) =>
+		delivery.method === "self_pickup"
+			? { ...delivery, includeShippingInInvoice: false }
+			: delivery,
+	);
 export const checkoutSchema = z
 	.object({
 		// Телефон того, кто оформляет заказ. Обязателен всегда: в профиле

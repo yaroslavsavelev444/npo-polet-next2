@@ -1,5 +1,5 @@
 import { ShoppingBag } from "lucide-react";
-import { formatPrice } from "@/modules/productCard";
+import { formatOrderAmount } from "@/modules/orders/lib/order-amount";
 import type { OrderLineItem } from "../lib/order-line-item";
 import { OrderProductCard } from "./OrderProductCard";
 import styles from "./Orders.module.css";
@@ -64,7 +64,7 @@ export function OrderProductList({ items }: OrderProductListProps) {
 			<div className={styles.sumTotal} style={{ marginTop: 0 }}>
 				<p className={styles.sumTotalLabel}>Сумма позиций</p>
 				<p className={styles.sumTotalValue} style={{ fontSize: "1.0625rem" }}>
-					{formatPrice(itemsTotal)}
+					{formatOrderAmount(itemsTotal)}
 				</p>
 			</div>
 		</section>

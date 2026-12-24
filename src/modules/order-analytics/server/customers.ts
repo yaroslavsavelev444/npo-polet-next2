@@ -183,6 +183,7 @@ export async function buildCustomers(
 	db: Executor,
 	filters: AnalyticsFilters,
 	period: PeriodInfo,
+	includeCustomerNames: boolean,
 ): Promise<CustomersDTO> {
 	const range: DateRange = { from: period.from, to: period.to };
 	const scope = scopedOrders(filters, range);
@@ -309,9 +310,10 @@ export async function buildCustomers(
 		recencyRows.map((r) => [String(r.band), num(r.customers)]),
 	);
 
-	const topRows = await query(
-		db,
-		sql`WITH per_customer AS (
+	const topRows = includeCustomerNames
+		? await query(
+				db,
+				sql`WITH per_customer AS (
 			SELECT o.user_id,
 				COUNT(*) AS orders,
 				SUM(o.total) AS revenue,
@@ -329,7 +331,8 @@ export async function buildCustomers(
 		FROM per_customer p
 		LEFT JOIN users u ON u.id = p.user_id
 		ORDER BY p.revenue DESC, p.user_id`,
-	);
+			)
+		: [];
 
 	return {
 		section: "customers",

@@ -11,10 +11,12 @@ import { fullTime, money, shortTime } from "./format";
  * покупателя не затрагивается. Подтверждение — чтобы не нажать случайно.
  */
 function ChatBanToggle({
+	conversationId,
 	userId,
 	banned,
 	onChange,
 }: {
+	conversationId: number;
 	userId: number;
 	banned: boolean;
 	onChange: (banned: boolean) => void;
@@ -37,7 +39,7 @@ function ChatBanToggle({
 					method: "POST",
 					credentials: "same-origin",
 					headers: { "content-type": "application/json" },
-					body: JSON.stringify({ banned: next }),
+					body: JSON.stringify({ banned: next, conversationId }),
 				},
 			);
 			if (response.ok) onChange(next);
@@ -112,19 +114,28 @@ export function ContextPanel({
 		<aside className={styles.context} aria-label="О покупателе">
 			<section>
 				<h3>Покупатель</h3>
-				<a
-					href={customer.adminUrl}
-					target="_blank"
-					rel="noopener noreferrer"
-					className={styles.contextName}
-				>
-					{customer.name || "Без имени"}
-				</a>
-				<a href={`mailto:${customer.email}`}>{customer.email}</a>
-				{customer.status !== "active" && (
+				{customer.adminUrl ? (
+					<a
+						href={customer.adminUrl}
+						target="_blank"
+						rel="noopener noreferrer"
+						className={styles.contextName}
+					>
+						{customer.name || "Без имени"}
+					</a>
+				) : (
+					<strong className={styles.contextName}>
+						{customer.name || "Без имени"}
+					</strong>
+				)}
+				{customer.email && (
+					<a href={`mailto:${customer.email}`}>{customer.email}</a>
+				)}
+				{customer.status && customer.status !== "active" && (
 					<p className={styles.overdue}>Статус: {customer.status}</p>
 				)}
 				<ChatBanToggle
+					conversationId={conversationId}
 					userId={customer.id}
 					banned={customer.chatBanned}
 					onChange={(banned) =>
@@ -138,9 +149,11 @@ export function ContextPanel({
 						)
 					}
 				/>
-				<p className={styles.muted}>
-					С нами с {fullTime(customer.registeredAt)}
-				</p>
+				{customer.registeredAt && (
+					<p className={styles.muted}>
+						С нами с {fullTime(customer.registeredAt)}
+					</p>
+				)}
 			</section>
 
 			{companies.length > 0 && (

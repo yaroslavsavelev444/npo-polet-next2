@@ -13,10 +13,13 @@ import { getPayloadInstance } from "@/payload/services/getPayload";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const bodySchema = z.object({ banned: z.boolean() });
+const bodySchema = z.object({
+	banned: z.boolean(),
+	conversationId: z.number().int().positive().max(2147483647).optional(),
+});
 
 /**
- * POST /api/support/staff/customers/:id/chat-ban { banned } — запретить или
+ * POST /api/support/staff/customers/:id/chat-ban { banned, conversationId } — запретить или
  * разрешить покупателю писать в чат. Остальной аккаунт не затрагивается.
  *
  * Через Local API, а не SQL: хук коллекции users разрывает открытые сокеты
@@ -37,6 +40,24 @@ export async function POST(
 			throw new SupportError("invalid", "Ожидается { banned: boolean }");
 
 		const payload = await getPayloadInstance();
+		if (actor.role !== "superadmin") {
+			// Модерация доступна только для покупателя из открытого в консоли диалога.
+			const { conversationId } = parsed.data;
+			if (!conversationId)
+				throw new SupportError("forbidden", "Выберите диалог");
+			const match = await payload.count({
+				collection: "support-conversations",
+				where: {
+					and: [
+						{ id: { equals: conversationId } },
+						{ user: { equals: userId } },
+					],
+				},
+				overrideAccess: true,
+			});
+			if (!match.totalDocs)
+				throw new SupportError("not_found", "Диалог не найден");
+		}
 		try {
 			await payload.update({
 				collection: "users",

@@ -1,7 +1,7 @@
 import { ImageOff, PackageX } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { formatPrice } from "@/modules/productCard";
+import { formatOrderAmount } from "@/modules/orders/lib/order-amount";
 import { cn } from "@/utils/cn";
 import type { OrderLineItem } from "../lib/order-line-item";
 import styles from "./Orders.module.css";
@@ -81,12 +81,12 @@ export function OrderProductCard({ item }: OrderProductCardProps) {
 
 				<p className={styles.itemMeta}>
 					<span>
-						{quantity} шт. × {formatPrice(unitFinalPrice)}
+						{quantity} шт. × {formatOrderAmount(unitFinalPrice)}
 					</span>
 					{hasDiscount && (
 						<>
 							<span className={styles.itemStrike}>
-								{formatPrice(unitOriginalPrice)}
+								{formatOrderAmount(unitOriginalPrice)}
 							</span>
 							{percent > 0 && (
 								<span className={styles.itemSale}>−{percent}%</span>
@@ -106,10 +106,12 @@ export function OrderProductCard({ item }: OrderProductCardProps) {
 			<div className={styles.itemMoney}>
 				{hasDiscount && (
 					<span className={styles.itemLineOld}>
-						{formatPrice(originalLineTotal)}
+						{formatOrderAmount(originalLineTotal)}
 					</span>
 				)}
-				<span className={styles.itemLineTotal}>{formatPrice(lineTotal)}</span>
+				<span className={styles.itemLineTotal}>
+					{formatOrderAmount(lineTotal)}
+				</span>
 			</div>
 		</li>
 	);

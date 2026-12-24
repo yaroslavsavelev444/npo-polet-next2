@@ -28,11 +28,13 @@ import { useConsole } from "./useConsole";
  */
 export function SupportConsole({
 	me,
+	canViewReports,
 	socketUrl,
 	siteUrl,
 	initialConversationId,
 	slaMinutes,
 }: {
+	canViewReports: boolean;
 	me: { adminId: number; name: string };
 	socketUrl: string | null;
 	siteUrl: string;
@@ -154,9 +156,11 @@ export function SupportConsole({
 		>
 			<div className={styles.topBar}>
 				<h1 className={styles.heading}>Чат поддержки</h1>
-				<a href="/admin/support/reports" className={styles.topLink}>
-					Отчёты
-				</a>
+				{canViewReports && (
+					<a href="/admin/support/reports" className={styles.topLink}>
+						Отчёты
+					</a>
+				)}
 				<span
 					className={`${styles.connection} ${state.connection === "online" ? styles.connectionOk : styles.connectionBad}`}
 					role="status"

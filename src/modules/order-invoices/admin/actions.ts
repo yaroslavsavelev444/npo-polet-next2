@@ -45,7 +45,7 @@ async function mailboxSession() {
 
 export async function loadOrderOverview(id: number) {
 	return invoiceAction("overview", async () => {
-		const { payload } = await staffSession();
+		const { payload, actor } = await staffSession();
 		const order = await payload.findByID({
 			collection: "orders",
 			id: recordId(id),
@@ -53,6 +53,7 @@ export async function loadOrderOverview(id: number) {
 			disableErrors: true,
 		});
 		if (!order) throw new InvoiceError("Заказ не найден.");
+		if (actor.role === "admin") delete order.payment.transactionId;
 		return buildOrderOverview(order);
 	});
 }
@@ -116,8 +117,10 @@ export async function archiveOrderInvoice(
 
 export async function loadStaffMailbox(id: number) {
 	return invoiceAction("mailbox-status", async () => {
-		const { db } = await mailboxSession();
-		return mailboxStatus(db, recordId(id));
+		const { db, actor } = await staffSession();
+		const target = recordId(id);
+		if (target !== actor.id) onlySuperadmin(actor);
+		return mailboxStatus(db, target);
 	});
 }
 

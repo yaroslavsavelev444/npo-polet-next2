@@ -3,7 +3,7 @@ import {
 	errorResponse,
 	json,
 	positiveInt,
-	requireStaff,
+	requireSupportSupervisor,
 	supportDeps,
 } from "@/modules/support-chat/server/http";
 import {
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: NextRequest) {
 	try {
-		await requireStaff(request);
+		await requireSupportSupervisor(request);
 		const asked = positiveInt(request.nextUrl.searchParams.get("days"));
 		const days = REPORT_DAYS.find((d) => d === asked) ?? 30;
 		const { payload } = await supportDeps();

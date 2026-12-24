@@ -1,11 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { formatPrice } from "@/modules/productCard";
+import { formatOrderAmount } from "@/modules/orders/lib/order-amount";
 import catalog from "@/modules/productCatalog/components/Catalog.module.css";
 import { Reveal, RevealWords } from "@/shared/components/motion/Reveal";
 import { PageContainer } from "@/shared/components/PageContainer";
-import { rubles } from "../../cdek/domain";
 import { pluralPositions } from "../lib/checkout-labels";
 import styles from "./Checkout.module.css";
 
@@ -108,9 +107,7 @@ export function CheckoutHero({
 											isStale ? styles.sumStale : ""
 										}`}
 									>
-										{totalLabel === "к оплате"
-											? formatPrice(total)
-											: rubles(total)}
+										{formatOrderAmount(total)}
 									</dd>
 									<dt className={`order-1 ${catalog.micro}`}>{totalLabel}</dt>
 								</div>

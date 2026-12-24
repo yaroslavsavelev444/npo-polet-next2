@@ -398,17 +398,17 @@ export function DeliverySection({
 					}
 				/>
 
-				{(!carrier ||
-					(needsAddress && carrier.invoice && carrier.separate)) && (
-					<CheckboxRow
-						checked={value.includeShippingInInvoice ?? false}
-						onChange={(checked) =>
-							onChange({ ...value, includeShippingInInvoice: checked })
-						}
-					>
-						Включать стоимость доставки в счёт
-					</CheckboxRow>
-				)}
+				{needsAddress &&
+					(!carrier || (carrier.invoice && carrier.separate)) && (
+						<CheckboxRow
+							checked={value.includeShippingInInvoice ?? false}
+							onChange={(checked) =>
+								onChange({ ...value, includeShippingInInvoice: checked })
+							}
+						>
+							Включать стоимость доставки в счёт
+						</CheckboxRow>
+					)}
 				{carrier && (!carrier.invoice || !carrier.separate) && (
 					<p>
 						{carrier.invoice

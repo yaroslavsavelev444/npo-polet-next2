@@ -14,8 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode, Ref } from "react";
-import { formatPrice } from "@/modules/productCard";
-import { rubles } from "../../cdek/domain";
+import { formatOrderAmount } from "@/modules/orders/lib/order-amount";
 import { formatAddress, hasHouseLevelPrecision } from "../lib/address";
 import type { CheckoutErrorEntry } from "../lib/checkout-fields";
 import {
@@ -187,7 +186,9 @@ export function OrderSummaryPanel({
 						Товары
 						<span className={styles.optional}>{totals.itemsQuantity} шт.</span>
 					</dt>
-					<dd className={styles.sumValue}>{formatPrice(totals.subtotal)}</dd>
+					<dd className={styles.sumValue}>
+						{formatOrderAmount(totals.subtotal)}
+					</dd>
 				</div>
 
 				{totals.breakdownIsExact ? (
@@ -205,7 +206,9 @@ export function OrderSummaryPanel({
 									<span className={styles.sumBadge}>−{line.percent}%</span>
 								)}
 							</dt>
-							<dd className={styles.sumValue}>−{formatPrice(line.amount)}</dd>
+							<dd className={styles.sumValue}>
+								−{formatOrderAmount(line.amount)}
+							</dd>
 						</div>
 					))
 				) : totals.totalDiscount > 0 ? (
@@ -215,7 +218,7 @@ export function OrderSummaryPanel({
 					<div className={`${styles.sumRow} ${styles.sumDiscount}`}>
 						<dt className={styles.sumLabel}>Скидка</dt>
 						<dd className={styles.sumValue}>
-							−{formatPrice(totals.totalDiscount)}
+							−{formatOrderAmount(totals.totalDiscount)}
 						</dd>
 					</div>
 				) : null}
@@ -227,7 +230,7 @@ export function OrderSummaryPanel({
 					<dd className={styles.sumTextValue}>
 						{delivery.cdek
 							? offer?.price
-								? rubles(offer.price.amount)
+								? formatOrderAmount(offer.price.amount)
 								: offer
 									? "уточняется"
 									: "—"
@@ -238,7 +241,9 @@ export function OrderSummaryPanel({
 				{delivery.cdek && totalLabel !== "товары" && (
 					<div className={styles.sumRow}>
 						<dt className={styles.sumLabel}>Товары после скидок</dt>
-						<dd className={styles.sumValue}>{formatPrice(totals.total)}</dd>
+						<dd className={styles.sumValue}>
+							{formatOrderAmount(totals.total)}
+						</dd>
 					</div>
 				)}
 				<div className={styles.sumTotal}>
@@ -259,7 +264,7 @@ export function OrderSummaryPanel({
 						className={`${styles.sumTotalValue} ${isStale ? styles.sumStale : ""}`}
 						data-changed={!isStale || undefined}
 					>
-						{delivery.cdek ? rubles(displayTotal) : formatPrice(displayTotal)}
+						{formatOrderAmount(displayTotal)}
 					</dd>
 				</div>
 			</dl>

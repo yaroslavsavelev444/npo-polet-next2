@@ -31,3 +31,26 @@ export function workRecordId(value: unknown): number | null {
 		? id
 		: null;
 }
+
+export const managerGroups = [
+	{
+		label: "Магазин",
+		links: [
+			["products", "Товары"],
+			["categories", "Категории"],
+			["product-reviews", "Отзывы о товарах"],
+			["restock-subscriptions", "Ожидают поступления"],
+		],
+	},
+	{
+		label: "Поддержка",
+		links: [["support-canned-responses", "Заготовки ответов"]],
+	},
+	{
+		label: "Доставка",
+		links: [
+			["pickup-points", "Пункты выдачи"],
+			["transport-companies", "Транспортные компании"],
+		],
+	},
+] as const;

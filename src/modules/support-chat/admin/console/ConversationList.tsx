@@ -85,7 +85,11 @@ export function ConversationList({
 			<input
 				className={styles.search}
 				type="search"
-				placeholder="Покупатель, email, метка, №"
+				placeholder={
+					conversations.some((c) => c.customer?.email)
+						? "Покупатель, email, метка, №"
+						: "Покупатель, метка, №"
+				}
 				value={filter}
 				onChange={(event) => setFilter(event.target.value)}
 				aria-label="Фильтр диалогов"

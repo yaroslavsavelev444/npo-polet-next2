@@ -162,6 +162,7 @@ type Results = {
 	productsAsc: ProductsWithTable;
 	geo: GeoDTO;
 	customers: CustomersDTO;
+	managerCustomers: CustomersDTO;
 	funnel: FunnelDTO;
 	meta: MetaDTO;
 	legal: OverviewDTO;
@@ -540,6 +541,7 @@ async function compute(db: Executor): Promise<Results> {
 		(await buildSection(
 			db,
 			parseAnalyticsQuery(new URLSearchParams(queryString)),
+			true,
 		)) as T;
 
 	const runProducts = async (queryString: string) => ({
@@ -574,6 +576,10 @@ async function compute(db: Executor): Promise<Results> {
 		productsAsc: await runProducts(`${MARCH}&sort=units&dir=asc`),
 		geo: await run(`section=geo&${MARCH}`),
 		customers: await run(`section=customers&${MARCH}`),
+		managerCustomers: (await buildSection(
+			db,
+			parseAnalyticsQuery(new URLSearchParams(`section=customers&${MARCH}`)),
+		)) as CustomersDTO,
 		funnel: await run(`section=funnel&${MARCH}`),
 		meta: await run("section=meta"),
 		legal: await run(`section=overview&${MARCH}&customerType=legal`),
@@ -1053,6 +1059,13 @@ describe("аналитика заказов: расчёты", () => {
 			assert.equal(january?.retention[3], null, "апрель ещё не наступил");
 			const march = cohorts.rows.find((row) => row.cohort === "2018-03-01");
 			assert.equal(march?.size, 3, "Борис Вера Глеб");
+		});
+
+		test("менеджер видит те же показатели без именного рейтинга", () => {
+			assert.deepEqual(r.managerCustomers, {
+				...r.customers,
+				topCustomers: [],
+			});
 		});
 
 		test("топ клиентов", () => {

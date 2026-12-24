@@ -10,27 +10,19 @@ import {
 	queryOne,
 	str,
 } from "./db.ts";
+import type { StaffActor } from "./permissions.ts";
 
-/**
- * Всё о покупателе, что нужно менеджеру рядом с перепиской: профиль,
- * организации, последние заказы, корзина, прошлые диалоги. Одним вызовом
- * при открытии диалога в консоли.
- *
- * Сырой SQL, а не Local API: пять независимых выборок по индексам вместо
- * пяти find с глубиной и правами; права проверены выше — это персонал.
- * Ссылки ведут в админку (относительные — консоль живёт на хосте админки).
- */
-
+/** Профиль, корзину и организации запрашиваем только для суперадминистратора. */
 export interface CustomerContextDTO {
 	customer: {
 		id: number;
 		name: string;
-		email: string;
-		status: string;
+		email: string | null;
+		status: string | null;
 		/** Запрещено писать в чат. */
 		chatBanned: boolean;
 		registeredAt: string | null;
-		adminUrl: string;
+		adminUrl: string | null;
 	};
 	companies: {
 		id: number;
@@ -67,35 +59,42 @@ async function loadContext(
 	db: Executor,
 	userId: number,
 	currentConversationId: number,
+	fullProfile: boolean,
 ): Promise<CustomerContextDTO | null> {
 	const user = await queryOne(
 		db,
-		sql`SELECT id, name, email, status, support_chat_banned, created_at FROM users WHERE id = ${userId}`,
+		fullProfile
+			? sql`SELECT id, name, email, status, support_chat_banned, created_at FROM users WHERE id = ${userId}`
+			: sql`SELECT id, name, support_chat_banned FROM users WHERE id = ${userId}`,
 	);
 	if (!user) return null;
 
 	const [companies, orders, cart, conversations] = await Promise.all([
-		query(
-			db,
-			sql`SELECT id, company_name, tax_number, kpp FROM companies
+		fullProfile
+			? query(
+					db,
+					sql`SELECT id, company_name, tax_number, kpp FROM companies
 				WHERE user_id = ${userId} ORDER BY id`,
-		),
+				)
+			: [],
 		query(
 			db,
 			sql`SELECT id, order_number, status, pricing_total, contact_phone, created_at
 				FROM orders WHERE user_id = ${userId}
 				ORDER BY created_at DESC LIMIT 10`,
 		),
-		query(
-			db,
-			sql`SELECT ci.product_id, ci.quantity, p.slug, pl.title
+		fullProfile
+			? query(
+					db,
+					sql`SELECT ci.product_id, ci.quantity, p.slug, pl.title
 				FROM carts c
 				JOIN carts_items ci ON ci._parent_id = c.id
 				LEFT JOIN products p ON p.id = ci.product_id
 				LEFT JOIN products_locales pl ON pl._parent_id = p.id AND pl._locale = 'ru'
 				WHERE c.user_id = ${userId}
 				ORDER BY ci._order`,
-		),
+				)
+			: [],
 		query(
 			db,
 			sql`SELECT id, status, created_at, last_message_at, csat_score
@@ -109,11 +108,11 @@ async function loadContext(
 		customer: {
 			id: num(user.id),
 			name: str(user.name) ?? "",
-			email: str(user.email) ?? "",
-			status: str(user.status) ?? "active",
+			email: str(user.email),
+			status: str(user.status),
 			chatBanned: user.support_chat_banned === true,
 			registeredAt: iso(user.created_at),
-			adminUrl: `/admin/collections/users/${num(user.id)}`,
+			adminUrl: fullProfile ? `/admin/collections/users/${num(user.id)}` : null,
 		},
 		companies: companies.map((row) => ({
 			id: num(row.id),
@@ -127,7 +126,7 @@ async function loadContext(
 			orderNumber: str(row.order_number) ?? "",
 			status: str(row.status) ?? "",
 			total: numOrNull(row.pricing_total),
-			phone: str(row.contact_phone),
+			phone: fullProfile ? str(row.contact_phone) : null,
 			createdAt: iso(row.created_at),
 			adminUrl: `/admin/collections/orders/${num(row.id)}`,
 		})),
@@ -150,7 +149,13 @@ async function loadContext(
 export async function getCustomerContext(
 	payload: Payload,
 	conversation: { id: number; userId: number | null },
+	role: StaffActor["role"],
 ): Promise<CustomerContextDTO | null> {
 	if (conversation.userId === null) return null;
-	return loadContext(drizzleOf(payload), conversation.userId, conversation.id);
+	return loadContext(
+		drizzleOf(payload),
+		conversation.userId,
+		conversation.id,
+		role === "superadmin",
+	);
 }

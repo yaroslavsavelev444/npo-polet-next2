@@ -11,7 +11,8 @@ import type {
 } from "@/modules/cart";
 import { CartQuantityStepper } from "@/modules/cart/components/CartQuantityStepper";
 import type { CartItemOperation } from "@/modules/cart/store/cart-panel.store";
-import { formatPrice, getProductHref } from "@/modules/productCard";
+import { formatOrderAmount } from "@/modules/orders/lib/order-amount";
+import { getProductHref } from "@/modules/productCard";
 import styles from "./Checkout.module.css";
 
 interface Props {
@@ -193,10 +194,10 @@ function OrderItemRow({
 				</div>
 
 				<p className={styles.itemMeta}>
-					<span>{formatPrice(item.unitFinalPrice)} / шт.</span>
+					<span>{formatOrderAmount(item.unitFinalPrice)} / шт.</span>
 					{itemDiscount > 0 && (
 						<span className={styles.itemOld}>
-							{formatPrice(item.unitPrice)}
+							{formatOrderAmount(item.unitPrice)}
 						</span>
 					)}
 					{product.status === "preorder" && <span>Под заказ</span>}
@@ -219,14 +220,14 @@ function OrderItemRow({
 					<p className={styles.itemMoney}>
 						{itemDiscount > 0 && (
 							<span className={styles.itemOld}>
-								{formatPrice(subtotalWithoutDiscount)}
+								{formatOrderAmount(subtotalWithoutDiscount)}
 							</span>
 						)}
 						<span
 							className={styles.itemTotal}
 							data-changed={changed || undefined}
 						>
-							{formatPrice(subtotal)}
+							{formatOrderAmount(subtotal)}
 						</span>
 					</p>
 				</div>

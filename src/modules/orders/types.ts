@@ -44,6 +44,7 @@ export interface OrderListItemView {
 	 * (см. lib/status-flow), и без него «этап 3 из 6» врал бы на единицу.
 	 */
 	paymentMethod: Order["payment"]["method"];
+	paymentStatus: NonNullable<Order["payment"]["status"]> | null;
 	/**
 	 * Первые позиции заказа — снимок имён на момент покупки.
 	 *

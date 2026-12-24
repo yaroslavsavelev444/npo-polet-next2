@@ -2,8 +2,7 @@
 
 import { Banknote, Check, CreditCard, FileText, Info } from "lucide-react";
 import type { ComponentType } from "react";
-import { formatPrice } from "@/modules/productCard";
-import { rubles } from "../../cdek/domain";
+import { formatOrderAmount } from "@/modules/orders/lib/order-amount";
 import { CHECKOUT_FIELD_IDS } from "../lib/checkout-fields";
 import { PAYMENT_OPTIONS } from "../lib/checkout-labels";
 import type { CheckoutPaymentMethod } from "../types";
@@ -125,10 +124,7 @@ export function PaymentSection({
 					{totalLabel === "к оплате"
 						? " — к оплате будет "
 						: ". Сумма (" + totalLabel + ") "}
-					<strong className="tabular-nums">
-						{totalLabel === "к оплате" ? formatPrice(total) : rubles(total)}
-					</strong>
-					.
+					<strong className="tabular-nums">{formatOrderAmount(total)}</strong>.
 				</span>
 			</p>
 		</>

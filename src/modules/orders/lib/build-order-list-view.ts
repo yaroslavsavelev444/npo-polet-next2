@@ -32,6 +32,7 @@ export function mapOrderToListItem(order: Order): OrderListItemView {
 		currency: order.pricing.currency ?? "RUB",
 		deliveryMethod: order.delivery.method,
 		paymentMethod: order.payment.method,
+		paymentStatus: order.payment.status ?? null,
 		// Снимок имён из самого заказа: ни одного лишнего обращения к базе.
 		itemsPreview: items.slice(0, PREVIEW_LIMIT).map((item) => ({
 			name: item.name,

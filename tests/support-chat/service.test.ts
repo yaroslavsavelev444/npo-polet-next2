@@ -78,6 +78,47 @@ async function rejectsWith(
 	});
 }
 
+test("контекст чата и общие события не раскрывают менеджеру профиль клиента", async () => {
+	const customer = await makeCustomer(fixture, "context");
+	const agent = await makeAgent(fixture, "Менеджер");
+	const broadcaster = recordingBroadcaster();
+	const d = deps(fixture, broadcaster);
+	const { conversation } = await service.sendCustomerMessage(
+		d,
+		customer,
+		send("Вопрос", { consent }),
+	);
+	const supervisor = { ...agent, role: "superadmin" as const };
+	const context = await service.customerContextForStaff(
+		d,
+		agent,
+		conversation.id,
+	);
+	assert.ok(context);
+	assert.equal(context.customer.adminUrl, null);
+	assert.equal(context.customer.email, null);
+	assert.deepEqual(context.cart, []);
+	assert.deepEqual(context.companies, []);
+	const full = await service.customerContextForStaff(
+		d,
+		supervisor,
+		conversation.id,
+	);
+	assert.equal(full?.customer.email, customer.email);
+	assert.equal(
+		full?.customer.adminUrl,
+		`/admin/collections/users/${customer.userId}`,
+	);
+	const page = await service.getForStaff(d, agent, conversation.id);
+	assert.equal(page.conversation.customer?.email, "");
+	assert.ok(!JSON.stringify(broadcaster.events).includes(customer.email));
+	assert.equal(
+		(await service.getForStaff(d, supervisor, conversation.id)).conversation
+			.customer?.email,
+		customer.email,
+	);
+});
+
 describe("сообщения покупателя", () => {
 	test("первое сообщение без согласия — consent_required; с согласием — диалог с версией документа", async () => {
 		const customer = await makeCustomer(fixture, "consent");

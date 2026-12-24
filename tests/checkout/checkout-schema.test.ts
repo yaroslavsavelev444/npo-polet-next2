@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createEmptyAddress } from "../../src/modules/checkout/lib/address.ts";
-import { validateCheckout } from "../../src/modules/checkout/lib/checkout-schema.ts";
+import {
+	deliverySchema,
+	validateCheckout,
+} from "../../src/modules/checkout/lib/checkout-schema.ts";
 import type { CheckoutSubmitInput } from "../../src/modules/checkout/types/index.ts";
 
 /**
@@ -94,6 +97,19 @@ function pickupPoint(addressOverrides: Record<string, string> = {}) {
 
 test("самовывоз: пункт выдачи — единственное требование", () => {
 	assert.deepEqual(validateCheckout(selfPickup()), {});
+});
+
+test("флаг включения доставки в счёт сбрасывается только при самовывозе", () => {
+	for (const { delivery } of [selfPickup(), courier(), pickupPoint()]) {
+		const parsed = deliverySchema.parse({
+			...delivery,
+			includeShippingInInvoice: true,
+		});
+		assert.equal(
+			parsed.includeShippingInInvoice,
+			delivery.method !== "self_pickup",
+		);
+	}
 });
 
 test("курьер: адрес до дома + индекс + перевозчик", () => {

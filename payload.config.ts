@@ -6,6 +6,10 @@ import { buildConfig } from "payload";
 import sharp from "sharp";
 import { env } from "./src/env.ts";
 import { migrations } from "./src/migrations/index.ts";
+import {
+	managerCollection,
+	managerGlobal,
+} from "./src/payload/access/manager.ts";
 import { AccountDeletionRequests } from "./src/payload/collections/AccountDeletionRequests.ts";
 import { Admins } from "./src/payload/collections/Admins.ts";
 import { BannerEvents } from "./src/payload/collections/BannerEvents.ts";
@@ -71,6 +75,7 @@ export default buildConfig({
 		// Админка загружает компоненты через importMap, чтобы не добавлять
 		// React-компоненты в серверный граф конфигурации.
 		components: {
+			Nav: "@/modules/manager-work/admin/StaffNav#StaffNav",
 			providers: [
 				"@/modules/manager-work/admin/ManagerWorkProvider#ManagerWorkProvider",
 			],
@@ -149,7 +154,7 @@ export default buildConfig({
 		SecuritySolutions,
 		AlertingSettings,
 		SupportSettings,
-	],
+	].map(managerGlobal),
 
 	// Ошибки 5xx эндпоинтов Payload — в журнал ошибок и письмом дежурному
 	// (src/services/observability/README.md).
@@ -220,16 +225,18 @@ export default buildConfig({
 		SupportMessages,
 		SupportAttachments,
 		SupportCannedResponses,
-	].map((collection) => ({
-		...collection,
-		hooks: {
-			...collection.hooks,
-			beforeOperation: [
-				rejectMalformedID,
-				...(collection.hooks?.beforeOperation ?? []),
-			],
-		},
-	})),
+	]
+		.map(managerCollection)
+		.map((collection) => ({
+			...collection,
+			hooks: {
+				...collection.hooks,
+				beforeOperation: [
+					rejectMalformedID,
+					...(collection.hooks?.beforeOperation ?? []),
+				],
+			},
+		})),
 
 	db: postgresAdapter({
 		pool: {

@@ -59,7 +59,9 @@ test("обзор заказа, копирование и несохранённ�
 	await expect(
 		page.getByText("Статус оплаты", { exact: true }).last(),
 	).toBeVisible();
-	await expect(page.locator("#field-notes")).toBeHidden();
+	await expect(
+		page.getByLabel("Комментарий к доставке", { exact: true }),
+	).toBeHidden();
 
 	const orderValue = page.getByRole("button", {
 		name: `Скопировать: Номер — ${legacyOrder}`,
@@ -82,14 +84,17 @@ test("обзор заказа, копирование и несохранённ�
 		.toBe(address);
 
 	await edit.click();
-	await page.locator("#field-notes").fill(note);
+	await expect(page.locator("#field-notes")).not.toBeEditable();
+	await page.getByLabel("Комментарий к доставке", { exact: true }).fill(note);
 	await overview.click();
 	await expect(page.getByText(/несохранённые изменения/)).toBeVisible();
 	await expect(
 		page.locator("dd").getByText(note, { exact: true }),
 	).toBeHidden();
 	await edit.click();
-	await expect(page.locator("#field-notes")).toHaveValue(note);
+	await expect(
+		page.getByLabel("Комментарий к доставке", { exact: true }),
+	).toHaveValue(note);
 	await page.getByRole("button", { name: "Сохранить", exact: true }).click();
 	await expect(
 		page.getByRole("button", { name: "Сохранить", exact: true }),
@@ -276,7 +281,7 @@ test("после отправки счёта можно сразу отреда�
 			false,
 	);
 	const note = `Заметка после отправки ${Date.now()}`;
-	await page.locator("#field-notes").fill(note);
+	await page.getByLabel("Комментарий к доставке", { exact: true }).fill(note);
 	await staleCheck;
 	await expect(page.locator("#document-stale-data-reload")).toBeHidden();
 	await page.getByRole("button", { name: "Сохранить", exact: true }).click();
@@ -284,7 +289,7 @@ test("после отправки счёта можно сразу отреда�
 		.poll(async () => {
 			const response = await page.request.get(api, { headers });
 			const saved = await response.json();
-			return { notes: saved.notes, status: saved.payment.status };
+			return { notes: saved.delivery.notes, status: saved.payment.status };
 		})
 		.toEqual({ notes: note, status: "pending" });
 

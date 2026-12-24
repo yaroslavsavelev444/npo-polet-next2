@@ -1,4 +1,5 @@
 import type { Endpoint } from "payload";
+import { isSuperAdminUser } from "../../../payload/access/isSuperAdmin.ts";
 import { canViewOrderAnalytics } from "../lib/access.ts";
 import { AnalyticsQueryError, parseAnalyticsQuery } from "../lib/query.ts";
 import { buildAnalyticsSection } from "./index.ts";
@@ -42,7 +43,11 @@ export const orderAnalyticsEndpoint: Endpoint = {
 			throw error;
 		}
 
-		const data = await buildAnalyticsSection(req.payload, input);
+		const data = await buildAnalyticsSection(
+			req.payload,
+			input,
+			isSuperAdminUser(req.user),
+		);
 		return Response.json(data, { headers: NO_STORE });
 	},
 };

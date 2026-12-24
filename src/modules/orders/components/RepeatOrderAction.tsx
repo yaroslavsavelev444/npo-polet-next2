@@ -11,7 +11,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useCartPanel } from "@/modules/cart/store/cart-panel.store";
 import type { RepeatOrderLine, RepeatOrderReport } from "@/modules/cart/types";
-import { formatPrice } from "@/modules/productCard";
+import { formatOrderAmount } from "@/modules/orders/lib/order-amount";
 import styles from "./Orders.module.css";
 
 interface Props {
@@ -35,7 +35,7 @@ function describeLine(line: RepeatOrderLine): string[] {
 
 	if (line.priceChange) {
 		notes.push(
-			`цена ${formatPrice(line.priceChange.ordered)} → ${formatPrice(
+			`цена ${formatOrderAmount(line.priceChange.ordered)} → ${formatOrderAmount(
 				line.priceChange.current,
 			)} за шт.`,
 		);

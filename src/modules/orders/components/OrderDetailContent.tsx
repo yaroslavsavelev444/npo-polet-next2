@@ -100,6 +100,7 @@ export function OrderDetailContent({
 			)}
 
 			<OrderPriceSummary
+				status={detail.status}
 				cdek={detail.cdek}
 				subtotal={detail.pricing.subtotal}
 				discount={detail.pricing.discount}
