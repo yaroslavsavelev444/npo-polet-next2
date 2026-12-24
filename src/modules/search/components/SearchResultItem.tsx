@@ -4,7 +4,7 @@ import { ImageOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { HighlightedText } from "@/modules/knowledge/components/HighlightedText";
-import { formatPrice } from "@/modules/productCard";
+import { formatPrice, PRODUCT_STATUS_LABELS } from "@/modules/productCard";
 import { cn } from "@/utils/cn";
 import { optionId } from "../lib/entries";
 import type { SearchResultProduct } from "../types";
@@ -92,7 +92,7 @@ export function SearchResultItem({
 						>
 							{result.finalPrice == null
 								? "Скоро в продаже"
-								: formatPrice(result.finalPrice)}
+								: formatPrice(result.finalPrice, result.startingPrice)}
 						</span>
 						{result.hasDiscount && result.originalPrice != null && (
 							<span className="text-[color:var(--text-primary)]/35 line-through">
@@ -103,7 +103,9 @@ export function SearchResultItem({
 							<span className="text-[var(--error)]">· Нет в наличии</span>
 						)}
 						{result.status === "preorder" && (
-							<span className="text-[var(--warning)]">· Предзаказ</span>
+							<span className="text-[var(--warning)]">
+								· {PRODUCT_STATUS_LABELS.preorder}
+							</span>
 						)}
 					</p>
 				</div>

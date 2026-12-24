@@ -2,6 +2,7 @@ import {
 	calculatePriceBreakdown,
 	mapDiscountPercentage,
 } from "@/modules/productCard";
+import { hasStartingPrice } from "@/modules/productCard/lib/adapter";
 import { getProductHrefFromDoc } from "@/modules/productCard/lib/routing";
 import type { Media, Product } from "@/payload-types";
 import type { SearchResultProduct } from "../types";
@@ -47,6 +48,7 @@ export function mapProductToSearchResult(
 		title: product.title,
 		slug: product.slug ?? "",
 		href: getProductHrefFromDoc(product),
+		startingPrice: hasStartingPrice(product),
 		finalPrice: launch ? null : finalPrice,
 		originalPrice: launch ? null : originalPrice,
 		hasDiscount: !launch && hasDiscount,

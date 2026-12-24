@@ -1,3 +1,5 @@
+import * as fpvMotion from "./20261224_120000_fpv_motion.ts";
+import * as fpvProductMotion from "./20261224_120100_fpv_product_motion.ts";
 import * as productSku from "./20261221_120000_product_sku.ts";
 import * as cdek from "./20261215_120000_cdek.ts";
 import * as comingSoon from "./20261218_130000_coming_soon.ts";
@@ -283,5 +285,15 @@ export const migrations = [
 		up: productSku.up,
 		down: productSku.down,
 		name: "20261221_120000_product_sku",
+	},
+	{
+		up: fpvMotion.up,
+		down: fpvMotion.down,
+		name: "20261224_120000_fpv_motion",
+	},
+	{
+		up: fpvProductMotion.up,
+		down: fpvProductMotion.down,
+		name: "20261224_120100_fpv_product_motion",
 	},
 ];

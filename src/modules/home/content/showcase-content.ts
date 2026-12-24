@@ -25,6 +25,8 @@ export type ShowcaseProductId =
 	| "setkomet-mavic"
 	| "vultur-r10"
 	| "vooltoor-10d-v2"
+	| "fpv-drone-vtol"
+	| "fpv-drone-acro"
 	| "triple";
 
 /**
@@ -430,6 +432,110 @@ export const showcaseProducts: ShowcaseProduct[] = [
 				{ label: "Сеть", value: "2,4 × 2,4 м" },
 			],
 			slogan: [{ text: "Перехват " }, { text: "по курсу", accent: true }],
+		},
+	},
+	{
+		id: "fpv-drone-vtol",
+		name: "FPV-дрон VTOL",
+		menu: ["FPV-дрон", "VTOL"],
+		category: "FPV-дроны",
+		duration: 25,
+		introEnd: 2.4,
+		steps: [
+			{
+				title: "Взлёт",
+				text: "Четыре винта поднимают дрон вертикально. Для взлёта достаточно небольшой площадки.",
+				start: 2.4,
+				end: 6.8,
+				hold: 1.9,
+			},
+			{
+				title: "Зависание",
+				text: "Дрон на мгновение замирает над водой, затем наклоняет корпус и набирает скорость.",
+				start: 6.8,
+				end: 11,
+				hold: 1.8,
+			},
+			{
+				title: "Над озером",
+				text: "В горизонтальном полёте автоматика удерживает высоту и курс.",
+				start: 11,
+				end: 16.5,
+				hold: 1.5,
+			},
+			{
+				title: "Посадка",
+				text: "У второй площадки дрон возвращается в вертикальное положение и плавно садится.",
+				start: 16.5,
+				end: 21,
+				hold: 2.1,
+			},
+		],
+		specs: [
+			{ label: "Пик", value: "264 км/ч" },
+			{ label: "Крейсерская", value: "180 км/ч" },
+			{ label: "Дальность", value: "5 км" },
+		],
+		finale: {
+			start: 21,
+			kicker: "FPV-дрон VTOL",
+			specs: [
+				{ label: "Взлёт", value: "Вертикальный" },
+				{ label: "Пиковая скорость", value: "264 км/ч" },
+			],
+			slogan: [{ text: "Взлёт " }, { text: "без разбега", accent: true }],
+		},
+	},
+	{
+		id: "fpv-drone-acro",
+		name: "FPV-дрон ACRO",
+		menu: ["FPV-дрон", "ACRO"],
+		category: "FPV-дроны",
+		duration: 25,
+		introEnd: 2.4,
+		steps: [
+			{
+				title: "Вход в кольцо",
+				text: "Пилот ведёт дрон вручную. Высоту и курс он удерживает сам.",
+				start: 2.4,
+				end: 6.8,
+				hold: 1.6,
+			},
+			{
+				title: "Вираж",
+				text: "Кольца смещаются в сторону. Дрон проходит дугу с креном, который задаёт пилот.",
+				start: 6.8,
+				end: 11,
+				hold: 1.8,
+			},
+			{
+				title: "Бочка",
+				text: "Дрон делает полный оборот вокруг продольной оси. Световые следы крыльев сплетаются в спираль.",
+				start: 11,
+				end: 16.5,
+				hold: 2.1,
+			},
+			{
+				title: "Горизонт",
+				text: "Пилот выравнивает дрон перед последним кольцом. В режиме ACRO горизонт сам не восстанавливается.",
+				start: 16.5,
+				end: 21,
+				hold: 2.1,
+			},
+		],
+		specs: [
+			{ label: "Пик", value: "284 км/ч" },
+			{ label: "Крейсерская", value: "170 км/ч" },
+			{ label: "Дальность", value: "6–8 км" },
+		],
+		finale: {
+			start: 21,
+			kicker: "FPV-дрон ACRO",
+			specs: [
+				{ label: "Управление", value: "Ручное" },
+				{ label: "Пиковая скорость", value: "284 км/ч" },
+			],
+			slogan: [{ text: "Горизонт задаёт " }, { text: "пилот", accent: true }],
 		},
 	},
 	{

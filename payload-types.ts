@@ -461,7 +461,17 @@ export interface Product {
   motion?: {
     enabled?: boolean | null;
     product?:
-      | ('pauk-30bn' | 'pauk-duplet' | 'setkomet-fpv' | 'setkomet-mavic' | 'vultur-r10' | 'vooltoor-10d-v2' | 'triple')
+      | (
+          | 'pauk-30bn'
+          | 'pauk-duplet'
+          | 'setkomet-fpv'
+          | 'setkomet-mavic'
+          | 'vultur-r10'
+          | 'vooltoor-10d-v2'
+          | 'fpv-drone-vtol'
+          | 'fpv-drone-acro'
+          | 'triple'
+        )
       | null;
   };
   relations?: {

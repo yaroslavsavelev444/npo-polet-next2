@@ -839,6 +839,74 @@
    Планшет и телефон
    =========================================================================== */
 
+.stage[data-showcase^="fpv-drone-"] .introName {
+	max-width: 45vw;
+	font-size: min(4.55vw, 88px);
+}
+
+.stage[data-showcase^="fpv-drone-"] .vignette {
+	background:
+		linear-gradient(to top, #03070fee, transparent 46%),
+		linear-gradient(to bottom, #03070f99, transparent 22%);
+}
+
+.stage[data-showcase^="fpv-drone-"] .bottom,
+.stage[data-showcase^="fpv-drone-"] .finale {
+	text-shadow:
+		0 2px 6px #03070f,
+		0 0 18px #03070faa;
+}
+
+.stage[data-showcase^="fpv-drone-"] .stepTitle {
+	font-size: min(3vw, 54px);
+}
+
+.stage[data-showcase^="fpv-drone-"] .stepText,
+.stage[data-showcase^="fpv-drone-"] .specLabel {
+	color: #e0e9fa;
+	text-shadow: 0 1px 5px #03070f;
+}
+
+.stage[data-showcase^="fpv-drone-"] .stepText {
+	opacity: 1;
+}
+
+@media (max-width: 767px) {
+	.stage[data-showcase^="fpv-drone-"] .intro {
+		top: 17%;
+	}
+
+	.stage[data-showcase^="fpv-drone-"] .introName {
+		max-width: 100%;
+		font-size: min(8.7vw, 48px);
+	}
+
+	.stage[data-showcase^="fpv-drone-"] .specValue {
+		font:
+			700 min(4.3vw, 18px) / 1.1 var(--font-sans, system-ui),
+			sans-serif;
+		text-transform: none;
+		white-space: nowrap;
+	}
+
+	.stage[data-showcase^="fpv-drone-"] .specLabel {
+		letter-spacing: 0.1em;
+	}
+
+	.stage[data-showcase^="fpv-drone-"] .stepTitle {
+		font-size: min(5.8vw, 32px);
+	}
+
+	.stage[data-showcase^="fpv-drone-"] .headName {
+		font-size: min(3.45vw, 16px);
+	}
+
+	.stage[data-showcase^="fpv-drone-"] .finaleSpec dd,
+	.stage[data-showcase^="fpv-drone-"] .slogan {
+		font-size: min(4.05vw, 22px);
+	}
+}
+
 /* Размеры титров для широких глифов Palui. */
 .stage[data-showcase="vooltoor-10d-v2"] .introName {
 	font-size: min(5.8vw, 106px);
@@ -866,7 +934,7 @@
 	}
 }
 
-@media (min-width: 768px) and (max-width: 1050px) {
+@media (min-width: 768px) and (max-width: 1450px) {
 	.menu {
 		max-width: 61%;
 		overflow-x: auto;

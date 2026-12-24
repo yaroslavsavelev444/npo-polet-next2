@@ -231,7 +231,7 @@ export const Products: CollectionConfig = {
 					label: "Статус",
 					options: [
 						{ label: "Доступен", value: "available" },
-						{ label: "Предзаказ", value: "preorder" },
+						{ label: "Под заказ", value: "preorder" },
 						{ label: "Скоро в продаже", value: "coming_soon" },
 						{ label: "Нет в наличии", value: "out_of_stock" },
 						{ label: "Снят с производства", value: "discontinued" },

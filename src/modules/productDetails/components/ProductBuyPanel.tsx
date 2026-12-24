@@ -64,7 +64,7 @@ export function ProductBuyPanel({ product, cardData }: ProductBuyPanelProps) {
 				{product.finalPrice != null && product.priceForIndividual != null && (
 					<p className={styles.priceRow}>
 						<span className={styles.priceValue}>
-							{formatPrice(product.finalPrice)}
+							{formatPrice(product.finalPrice, cardData.startingPrice)}
 						</span>
 
 						{product.hasDiscount && (

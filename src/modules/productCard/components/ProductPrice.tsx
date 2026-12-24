@@ -20,6 +20,7 @@ import type { ProductPriceProps } from "../types";
 import styles from "./ProductCard.module.css";
 
 export function ProductPrice({
+	startingPrice,
 	finalPrice,
 	originalPrice,
 	hasDiscount,
@@ -29,7 +30,9 @@ export function ProductPrice({
 }: ProductPriceProps) {
 	if (size === "card") {
 		return (
-			<p className={cn(styles.price, className)}>{formatPrice(finalPrice)}</p>
+			<p className={cn(styles.price, className)}>
+				{formatPrice(finalPrice, startingPrice)}
+			</p>
 		);
 	}
 
@@ -38,7 +41,7 @@ export function ProductPrice({
 			className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1", className)}
 		>
 			<span className="text-[28px] font-bold leading-none tracking-[-0.025em] tabular-nums text-[var(--text-primary)] sm:text-[32px]">
-				{formatPrice(finalPrice)}
+				{formatPrice(finalPrice, startingPrice)}
 			</span>
 
 			{hasDiscount && (

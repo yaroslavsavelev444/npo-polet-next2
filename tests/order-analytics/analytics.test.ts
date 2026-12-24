@@ -156,6 +156,7 @@ type Results = {
 	overviewWeek: OverviewDTO;
 	overviewYear: OverviewDTO;
 	products: ProductsWithTable;
+	productsWithShipping: ProductsDTO;
 	productsSearch: ProductsWithTable;
 	productsCat2: ProductsWithTable;
 	productsAsc: ProductsWithTable;
@@ -424,7 +425,7 @@ async function compute(db: Executor): Promise<Results> {
 		items: [{ product: p1, qty: 2, unit: 500 }],
 	});
 	// B: третий заказ Анны, две позиции. 2000 ₽, 3 единицы.
-	await insertOrder(db, {
+	const shippedId = await insertOrder(db, {
 		key: "B",
 		user: u1,
 		status: "delivered",
@@ -548,6 +549,17 @@ async function compute(db: Executor): Promise<Results> {
 		).ranking,
 	});
 
+	// Включаем подтверждённую доставку в счёт, затем восстанавливаем обычный набор.
+	await db.execute(
+		sql`UPDATE orders SET pricing_shipping_cost = 590, pricing_total = pricing_total + 590 WHERE id = ${shippedId}`,
+	);
+	const productsWithShipping = await run<ProductsDTO>(
+		`section=products&${MARCH}&compare=none`,
+	);
+	await db.execute(
+		sql`UPDATE orders SET pricing_shipping_cost = 0, pricing_total = pricing_total - 590 WHERE id = ${shippedId}`,
+	);
+
 	const random = await seedRandom(db);
 
 	return {
@@ -556,6 +568,7 @@ async function compute(db: Executor): Promise<Results> {
 		overviewWeek: await run(`section=overview&${MARCH}&granularity=week`),
 		overviewYear: await run(`section=overview&${MARCH}&compare=year`),
 		products: await runProducts(`${MARCH}&compare=none`),
+		productsWithShipping,
 		productsSearch: await runProducts(`${MARCH}&q=Товар%20Два`),
 		productsCat2: await runProducts(`${MARCH}&category=${c2}`),
 		productsAsc: await runProducts(`${MARCH}&sort=units&dir=asc`),
@@ -813,6 +826,16 @@ describe("аналитика заказов: расчёты", () => {
 			assert.equal(summary.orderDiscounts, 100);
 			assert.equal(summary.units, 17);
 			assert.equal(summary.soldProducts, 2);
+		});
+
+		test("доставка в счёте не увеличивает товарную выручку и не уменьшает скидку", () => {
+			const { summary, basketSizes } = r.productsWithShipping;
+			assert.equal(summary.orderRevenue, 13000);
+			assert.equal(summary.orderDiscounts, 100);
+			assert.equal(
+				basketSizes.reduce((sum, row) => sum + row.revenue, 0),
+				13000,
+			);
 		});
 
 		test("рейтинг отсортирован, доли дают единицу, ABC считается", () => {

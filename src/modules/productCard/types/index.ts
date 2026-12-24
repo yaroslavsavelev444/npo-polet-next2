@@ -49,6 +49,7 @@ export interface ProductCardData {
 	category: ProductCardCategory | null;
 
 	priceForIndividual: number | null;
+	startingPrice?: boolean;
 	discount: ProductCardDiscount;
 
 	status: ProductAvailabilityStatus;
@@ -101,6 +102,7 @@ export interface ProductActionsProps {
 }
 
 export interface ProductPriceProps {
+	startingPrice?: boolean;
 	finalPrice: number;
 	originalPrice: number;
 	hasDiscount: boolean;

@@ -337,8 +337,8 @@ export async function buildProducts(
 
 	const orderMoney = await queryOne(
 		db,
-		sql`SELECT COALESCE(SUM(o.total), 0) AS revenue,
-			COALESCE(SUM(o.subtotal - o.total), 0) AS gap
+		sql`SELECT COALESCE(SUM(o.total - o.shipping), 0) AS revenue,
+			COALESCE(SUM(o.subtotal - o.total + o.shipping), 0) AS gap
 		FROM ${scope} o WHERE NOT o.is_void`,
 	);
 	const itemGross = await queryOne(
@@ -392,7 +392,7 @@ export async function buildProducts(
 	const basketRows = await query(
 		db,
 		sql`WITH per_order AS (
-			SELECT o.id, COUNT(i.id) AS positions, SUM(i.quantity) AS units, MAX(o.total) AS total
+			SELECT o.id, COUNT(i.id) AS positions, SUM(i.quantity) AS units, MAX(o.total - o.shipping) AS total
 			FROM ${scope} o
 			JOIN orders_items i ON i._parent_id = o.id
 			WHERE NOT o.is_void

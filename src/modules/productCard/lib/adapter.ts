@@ -83,6 +83,21 @@ export interface ProductRatingAggregate {
 	count: number;
 }
 
+// Значение цены всегда берём из pricing. Характеристика из раздела
+// «Условия заказа» задаёт только способ её показа на витрине.
+export function hasStartingPrice(product: Product): boolean {
+	return (
+		product.inventory?.status === "preorder" &&
+		!!product.specifications?.some(
+			(row) =>
+				row.isVisible !== false &&
+				row.group === "Условия заказа" &&
+				row.name === "Стоимость" &&
+				/^от\s/i.test(row.value),
+		)
+	);
+}
+
 // ===== Основная функция =====
 export function mapProductToCardData(
 	product: Product,
@@ -109,6 +124,7 @@ export function mapProductToCardData(
 		description: product.description ?? "",
 		images,
 		category,
+		startingPrice: hasStartingPrice(product),
 		priceForIndividual: status === "coming_soon" ? null : priceForIndividual,
 		discount: {
 			isActive: discountInfo.isActive,

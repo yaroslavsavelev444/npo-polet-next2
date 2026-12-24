@@ -10,8 +10,8 @@ const rubFormatter = new Intl.NumberFormat("ru-RU", {
 });
 
 /** Форматирует цену в виде "12 990 ₽" (без копеек, неразрывный пробел разрядов). */
-export function formatPrice(value: number): string {
-	return `${rubFormatter.format(Math.round(value))} ₽`;
+export function formatPrice(value: number, startingPrice = false): string {
+	return `${startingPrice ? "от " : ""}${rubFormatter.format(Math.round(value))} ₽`;
 }
 
 /** Форматирует количество отзывов в скобках: "(128)". */

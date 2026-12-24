@@ -4,6 +4,7 @@
 
 import type { ShowcaseProductId } from "../../content/showcase-content";
 import type { SceneFactory } from "../engine";
+import { elkaScene } from "./elka";
 import { fpvScene } from "./fpv";
 import { handheldScene } from "./handheld";
 import { mavicScene } from "./mavic";
@@ -18,5 +19,7 @@ export const sceneFactories: Record<ShowcaseProductId, SceneFactory> = {
 	"setkomet-mavic": mavicScene,
 	"vultur-r10": vulturScene,
 	"vooltoor-10d-v2": vooltoorScene,
+	"fpv-drone-vtol": elkaScene,
+	"fpv-drone-acro": elkaScene,
 	triple: tripleScene,
 };

@@ -21,6 +21,7 @@ export interface SearchResultProduct {
 	/** Готовая ссылка на карточку — та же, что строит productCard. */
 	href: string;
 	finalPrice: number | null;
+	startingPrice?: boolean;
 	originalPrice: number | null;
 	hasDiscount: boolean;
 	imageUrl: string | null;

@@ -159,15 +159,18 @@ test("сумма, способ получения, разные телефоны
 		assert.match(part, /заказчик/);
 		assert.match(part, /71111111111/);
 		assert.match(part, /72222222222/);
-		assert.match(part, /Пункт выдачи перевозчика/);
+		assert.match(part, /Пункт выдачи СДЭК/);
+		assert.match(part, /Товары после скидок/);
 		assert.match(part, /24\s800 ₽/);
+		assert.match(part, /590 ₽/);
 	}
 	const pickup = t.orderCreatedUser.render({
 		...order,
+		shipping: undefined,
 		deliveryMethodLabel: "Самовывоз",
 	});
 	assert.match(pickup.text, /Сумма заказа/);
-	assert.doesNotMatch(pickup.html, /Доставка/);
+	assert.doesNotMatch(pickup.html, /Доставка|СДЭК/);
 	const processing = t.orderStatusChanged.render({
 		...order,
 		status: "processing",
@@ -324,6 +327,59 @@ test("Новый заказ содержит данные для покупат�
 			assert.match(part, /Доставка в ПВЗ/);
 			assert.match(part, /24\s800 ₽/);
 			assert.doesNotMatch(part, /PRIVATE_NOTE/);
+		}
+	}
+	const buyer = captured.get("order-created-user");
+	const manager = captured.get("order-created-admin");
+	assert.ok(buyer && manager);
+	assert.ok(manager.text.includes(admin + "/collections/orders/42"));
+	assert.match(manager.text, /79000000001/);
+	assert.match(manager.text, /79000000000/);
+	assert.doesNotMatch(buyer.html, /79000000001|admin.example/);
+});
+
+test("СДЭК в обеих ветках нового заказа без повторного сложения и передачи закрытых полей", async (ctx) => {
+	const captured = new Map<string, RenderedEmail>();
+	ctx.mock.method(
+		emailService,
+		"send",
+		async <T>(template: EmailTemplate<T>, data: T) => {
+			captured.set(template.id, template.render(data));
+		},
+	);
+	const payload = {
+		find: async () => ({ docs: [{ email: "manager@example.com" }] }),
+	} as unknown as BasePayload;
+	await notifyNewOrder(
+		{
+			id: 42,
+			orderNumber: order.orderNumber,
+			items: [],
+			recipient: {
+				email: contact.email,
+				fullName: contact.name,
+				phone: "79000000000",
+			},
+			contact: { customerPhone: "79000000001", preferred: "customer" },
+			delivery: { method: "pickup_point" },
+			payment: { method: "invoice" },
+			pricing: { total: 24800 },
+			cdek: {
+				goods: 24800,
+				confirmed: null,
+				invoice: true,
+				price: { amount: 590, name: "Тариф", term: "3 дня" },
+			},
+			cdekPrivate: "PRIVATE_CDEK",
+		} as unknown as Order,
+		payload,
+	);
+	assert.equal(captured.size, 2);
+	for (const mail of captured.values()) {
+		for (const part of [mail.html, mail.text]) {
+			assert.match(part, /СДЭК.*предварительно.*590 ₽.*в счёте.*3 дня/);
+			assert.match(part, /24\s800 ₽/);
+			assert.doesNotMatch(part, /25\s390|PRIVATE_CDEK/);
 		}
 	}
 	const buyer = captured.get("order-created-user");

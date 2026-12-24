@@ -406,3 +406,26 @@ jobs:
           done
           echo "❌ health так и не вернул 200"
           exit 1
+
+      - name: Анимации VTOL и ACRO на витрине
+        env:
+          BASE: ${{ vars.NEXT_PUBLIC_APP_URL }}
+        run: |
+          set -euo pipefail
+          home=$(mktemp)
+          page=$(mktemp)
+          curl -fsS --retry 2 --max-time 25 "$BASE/" -o "$home"
+          for slug in fpv-drone-vtol fpv-drone-acro; do
+            grep -Fq "data-product=\"$slug\"" "$home" || { echo "::error::На главной нет $slug"; exit 1; }
+            echo "На главной есть $slug"
+            code=$(curl -sS --retry 2 --max-time 25 -o "$page" -w '%{http_code}' "$BASE/category/drones/products/$slug")
+            # Карточками и выбором ролика управляет редактор независимо от релиза.
+            if [ "$code" = 404 ]; then
+              echo "::notice::$slug — карточка не опубликована (404)"
+              continue
+            fi
+            [ "$code" = 200 ] || { echo "::error::$slug — HTTP $code"; exit 1; }
+            echo "$slug — HTTP 200"
+            grep -Fq "data-showcase=\"$slug\"" "$page" && echo "Ролик $slug привязан" || echo "::warning::Проверьте выбор ролика для $slug"
+            grep -Eq 'priceValue[^>]*>от [0-9]' "$page" && echo "Цена «от» у $slug" || echo "::notice::Цена «от» у $slug не найдена"
+          done

@@ -88,6 +88,7 @@ export function ProductCard({
 
 				{product.priceForIndividual != null && (
 					<ProductPrice
+						startingPrice={product.startingPrice}
 						finalPrice={finalPrice}
 						originalPrice={product.priceForIndividual}
 						hasDiscount={hasDiscount}

@@ -14,7 +14,8 @@ export const order = {
 	orderUrl: `${site}/orders/${orderNumber}`,
 	itemsCount: 3,
 	total: 24800,
-	deliveryMethodLabel: "Пункт выдачи перевозчика",
+	deliveryMethodLabel: "Пункт выдачи СДЭК",
+	shipping: "590 ₽",
 };
 export const invoice = {
 	orderNumber,
@@ -284,6 +285,7 @@ export function variants() {
 		t.orderCreatedUser.render({
 			...order,
 			deliveryMethodLabel: "Самовывоз",
+			shipping: undefined,
 		}),
 		t.orderStatusChanged.render({
 			...order,

@@ -9,6 +9,7 @@
 
 import type { BadgeVariant } from "@/UI";
 import { Badge } from "@/UI";
+import { PRODUCT_STATUS_LABELS } from "../lib/status";
 import type { ProductStatusBadgeProps } from "../types";
 
 const STATUS_CONFIG: Record<
@@ -16,7 +17,7 @@ const STATUS_CONFIG: Record<
 	{ label: string; variant: BadgeVariant } | null
 > = {
 	available: null,
-	preorder: { label: "Предзаказ", variant: "warning" },
+	preorder: { label: PRODUCT_STATUS_LABELS.preorder, variant: "warning" },
 	coming_soon: { label: "Скоро в продаже", variant: "warning" },
 	out_of_stock: { label: "Нет в наличии", variant: "danger" },
 	discontinued: { label: "Снят с производства", variant: "default" },
